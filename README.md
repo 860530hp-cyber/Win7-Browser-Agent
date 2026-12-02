@@ -1,161 +1,213 @@
-# Win7-Browser-Agent
+# Win7-Browser-Agent (TabAgent-Lite)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%207%20SP1%20x64%2B-0078D6?style=flat-square)](#环境要求)
-[![Chrome](https://img.shields.io/badge/Chrome-109%2B%20(MV3)-4285F4?style=flat-square)](#环境要求)
-[![Python](https://img.shields.io/badge/Built%20With-Python%203.8%20(PE32%2B%20x64)-3776AB?style=flat-square)](#文件清单与校验信息)
-[![Upstream](https://img.shields.io/badge/Upstream-hooosberg%2FAgentLimb-black?style=flat-square&logo=github)](https://github.com/hooosberg/AgentLimb)
-[![License](https://img.shields.io/badge/License-BSL%201.1-orange?style=flat-square)](https://github.com/hooosberg/AgentLimb/blob/main/LICENSE)
+[![Chrome](https://img.shields.io/badge/Chrome-109%2B%20(MV3)-2563EB?style=flat-square)](#环境要求)
+[![Architecture](https://img.shields.io/badge/Architecture-All--in--One%20Pure%20Extension-0EA5E9?style=flat-square)](#核心架构与大版本更新说明)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(No%20Node%20%2F%20No%20Python)-16A34A?style=flat-square)](#核心架构与大版本更新说明)
+[![License](https://img.shields.io/badge/License-MIT%20(TabAgent--Lite)-2563EB?style=flat-square)](#开源协议与历史版本归档)
 
-> **Windows 7 兼容适配版 · 免配置 Node.js / MCP 宿主的桌面浏览器 AI 自动化方案**
+> **Windows 7 (Chrome 109) 纯浏览器端 All-in-One AI 网页自动化扩展 · 零外部依赖 · 开箱即用**
 
-本项目基于原作者 **海森堡（[hooosberg](https://github.com/hooosberg/AgentLimb)）** 开发的开源项目 **[AgentLimb](https://github.com/hooosberg/AgentLimb)** 制作 **Windows 7 兼容适配版本**：针对 Windows 7（Chrome 109）环境进行了扩展兼容适配，并配套提供开箱即用的轻量桌面控制端 `AgentLimb_Studio_Win7.exe`，无需手动部署 Node.js 或外部 MCP 宿主即可直接通过大模型指令操控本地 Chrome 浏览器。
+**Win7-Browser-Agent** 是专为老旧系统环境（特别是 **Windows 7 最终官方版 Google Chrome 109**）打造的 AI 浏览器自动化开源项目。
 
-**开源协议与全部原始链接均沿用原作者项目约定（见文末[原作者与开源协议](#原作者与开源协议)）。**
+本次发布迎来**重大架构重构升级（`TabAgent-Lite v1.0.0` 正式版）**：项目彻底告别了早期 `v1.0.0` 测试版中繁琐的“Python 桌面客户端 + Chrome 扩展 + 本地桥接端口”双端分离架构，将大模型通信、Function Calling 决策循环与网页 DOM 操控全部融合进一个仅 **`46.08 KB`** 的纯前端 **Manifest V3 (MV3)** 浏览器扩展（`TabAgent-Lite.zip`）中。**无需安装 Node.js、无需 Python 环境、无需运行任何后台服务**，安装扩展并填入 API Key 即可直接在浏览器内用自然语言操控网页。
+
+> **历史版本保留说明**：仓库中早期发布的 `v1.0.0` 测试版本（`agentlimb-chrome-win7.zip` 与 `AgentLimb_Studio_Win7.exe`）及对应 Release 已完整保留作为历史归档，不会删除，方便需要双端桥接模式的用户按需取用。
 
 ---
 
 ## 目录
 
-- [项目亮点与 Win7 适配说明](#项目亮点与-win7-适配说明)
-- [文件清单与校验信息](#文件清单与校验信息)
+- [核心架构与大版本更新说明](#核心架构与大版本更新说明)
+- [发布文件清单与校验信息](#发布文件清单与校验信息)
+- [项目源码目录结构](#项目源码目录结构)
 - [环境要求](#环境要求)
 - [快速使用指南](#快速使用指南)
-- [Studio 功能与工作流说明](#studio-功能与工作流说明)
+- [内置工具与执行机制](#内置工具与执行机制)
 - [常见问题排查](#常见问题排查)
-- [原作者与开源协议](#原作者与开源协议)
-- [反馈与联系](#反馈与联系)
+- [开源协议与历史版本归档](#开源协议与历史版本归档)
+- [反馈与致谢](#反馈与致谢)
 
 ---
 
-## 项目亮点与 Win7 适配说明
+## 核心架构与大版本更新说明
 
-1. **Chrome 109（Win7 最终官方版）扩展兼容适配（`agentlimb-chrome-win7.zip`）**
-   - 上游版本信息：`AgentLimb 0.8.2`（`0.8.2-l22`，Manifest V3，`minimum_chrome_version: 88`）。
-   - 解决老版本 Chrome 无原生侧边栏 API（`chrome.sidePanel` 需 Chrome 114+）的问题：在 `manifest.json` 中补充 `action.default_popup`，并在 `service-worker.js` 中增加 `chrome.sidePanel` 存在性判断与标签页回退逻辑，使 Chrome 109 也能正常开启操作面板并保持持久调试与控制链路。
-2. **零外部依赖 Win7 桌面端控制程序（`AgentLimb_Studio_Win7.exe`）**
-   - 基于 Python 3.8 + 标准库（`tkinter` + `http.server` + `urllib`）通过 PyInstaller 打包为独立 64 位 Windows GUI 程序，不依赖 Node.js 与第三方安装包。
-   - 内置本地 HTTP + SSE 桥接服务（默认端口 `8765`，支持 `8765~8780` 端口探测或自定义端口 `1024~65535`），启动后可自动发现并连接已加载的 AgentLimb Chrome 扩展。
-   - 针对 Windows 7 界面与系统特性进行专项优化：
-     - 兼容 Win7 常见分辨率（`800x600` / `1024x768` / `1280x720`）与系统 DPI 缩放（`1.0 / 1.25 / 1.5 / 2.0`）。
-     - 过滤四字节 Unicode（限定 BMP `U+FFFF` 以内），避免 Win7 Tcl/Tk 8.6 渲染 Emoji 引发崩溃。
-     - 内置现代根证书支持 Win7 HTTPS 请求，并提供「忽略 SSL 证书校验」开关以应对代理或自签名接口。
-     - 支持兼容 OpenAI Chat Completions 格式的任意大模型接口，提供三档思考等级切换、右侧可折叠运行流程面板、本地会话自动保存及 Markdown / JSON 导出。
+### 一、新版与早期测试版架构对比
+
+| 对比维度 | 早期 `v1.0.0` 测试版（归档保留） | 本次大更新 `TabAgent-Lite`（当前主线） |
+|---|---|---|
+| **架构形态** | 双端分离（`AgentLimb_Studio_Win7.exe` + Chrome 扩展） | **纯浏览器端 All-in-One 单扩展闭环** |
+| **依赖环境** | 需同时运行桌面端 EXE 与本地 HTTP/SSE 桥接端口 | **零外部依赖**（纯 HTML / CSS / Vanilla JS） |
+| **安装包体积** | `11.05 MB`（扩展包 + 桌面控制端） | **`46.08 KB`**（`TabAgent-Lite.zip`） |
+| **交互界面** | 外部独立窗体 + SidePanel 回退 | **Popup 快捷弹窗 + ChatGPT 风格独立标签页工作台** |
+| **页面操控方式** | Chrome `debugger` (CDP，浏览器顶部出现调试黄条) | **`chrome.scripting.executeScript` 按需注入 + 天蓝色高亮框与波纹反馈（无调试横幅）** |
+| **单轮步数控制** | 固定步数限制 | **默认 `50` 步；填写大于 `50` 或 `0` 自动切换无上限模式** |
+| **长对话上下文** | 常规传递 | **超长时自动折叠早期页面快照，防止长任务爆 Token** |
+| **品牌与开源协议** | 沿用上游测试命名与 BSL 1.1 | **全新独立命名 `TabAgent-Lite`、原创矢量图标、MIT 开源协议** |
+
+### 二、针对 Windows 7 Chrome 109 的专项兼容性设计
+
+1. **彻底规避高版本 MV3 API 报错**：
+   - 绝对不使用 `chrome.sidePanel`（Chrome 114+ 引入）与 `chrome.runtime.getContexts`（Chrome 116+ 引入）。
+   - 采用 `action.default_popup` 弹出轻量导航面板（提供「打开 AI 工作台」与「设置」入口），并自动记录点击扩展前的网页标签页，在独立标签页 `chat.html` 中实现完整 AI 交互与配置管理。
+2. **Service Worker 长任务保活与跨域直连**：
+   - 通过 `manifest.json` 配置 `host_permissions: ["<all_urls>"]`，在 `background.js` 中直接发起 `fetch` 请求，原生绕过网页 CORS 跨域限制，直连 DeepSeek、OpenAI、通义千问或本地/局域网 Ollama。
+   - 工作台与 Service Worker 建立 `chrome.runtime.connect` 长连接并附带 20 秒 `PING` 心跳保活，防止 Chrome 109 在长推理请求期间回收后台 Worker。
+3. **后台标签页定位防卡死优化**：
+   - 修复 Chrome 109 不支持 `scrollIntoView({ behavior: 'instant' })` 的兼容性异常（统一采用 `behavior: 'auto'`）。
+   - 针对独立工作台占用前台焦点导致目标网页处于后台、`requestAnimationFrame` 被浏览器节流暂停的问题，实现 `rAF + setTimeout` 双保险布局等待（`waitLayoutSettled`），确保后台网页元素点击与输入稳定执行。
+4. **中文输入法与现代前端框架适配**：
+   - 对话框回车发送支持 `!e.isComposing` 判定，避免 Windows 中文输入法选词回车误触发提交。
+   - `content.js` 使用跨 `iframe` 安全的 `HTMLInputElement.prototype` / `HTMLTextAreaElement.prototype` 原生 `value` setter 注入文本并派发完整事件链，兼容 React / Vue 受控表单。
 
 ---
 
-## 文件清单与校验信息
+## 发布文件清单与校验信息
 
-仓库根目录提供以下两个发布文件，下载后建议核对校验值以确保文件完整：
+仓库根目录与 Releases 中提供的发布文件及校验值如下（下载后建议核对哈希值以确保文件完整）：
+
+### 当前主线正式版本（推荐下载）
 
 | 文件名 | 类型与规格 | 文件大小 | SHA-256 | MD5 |
 |---|---|---|---|---|
-| `agentlimb-chrome-win7.zip` | Chrome MV3 扩展源码压缩包（`0.8.2 / l22`，Win7 适配版，含 59 个归档条目） | `1,831,202` 字节 (`1.75 MB`) | `EFAB8D529DB627D8D3C774917C417AD864762B1314DBB9EC9EBFF16CD32161AC` | `E799DBDA58A50395047CBE4E7A33FACE` |
-| `AgentLimb_Studio_Win7.exe` | 桌面控制端可执行文件（PE32+ x86-64 Windows GUI，Python 3.8 / PyInstaller 打包） | `9,748,752` 字节 (`9.30 MB`) | `FA9BA44693091A963CBBCE544B859A3DFE5F22436489C60A633F670EA55F3A8B` | `14146DA24FD32F686E8A28841218482E` |
+| **`TabAgent-Lite.zip`** | **Chrome MV3 纯浏览器端 All-in-One 扩展（v1.0.0，含 18 个归档条目）** | `47,186` 字节 (`46.08 KB`) | `66440790A5DBE41511981964DB8BDEB5C4898FE682D1D982E7AC0C2FFDD00D25` | `0552BBF5462FBB247C5AE3C4595ECFCC` |
 
-> 可在 Windows PowerShell 中运行 `Get-FileHash <文件名> -Algorithm SHA256` 校验哈希值。
+### 历史早期测试版本（归档保留，不删除）
+
+| 文件名 | 类型与规格 | 文件大小 | SHA-256 | MD5 |
+|---|---|---|---|---|
+| `agentlimb-chrome-win7.zip` | 早期测试版 Chrome MV3 扩展包（需配合 Studio EXE） | `1,831,202` 字节 (`1.75 MB`) | `EFAB8D529DB627D8D3C774917C417AD864762B1314DBB9EC9EBFF16CD32161AC` | `E799DBDA58A50395047CBE4E7A33FACE` |
+| `AgentLimb_Studio_Win7.exe` | 早期测试版 Python 3.8 / PyInstaller 桌面端控制程序 | `9,748,752` 字节 (`9.30 MB`) | `FA9BA44693091A963CBBCE544B859A3DFE5F22436489C60A633F670EA55F3A8B` | `14146DA24FD32F686E8A28841218482E` |
+
+> 可在 Windows PowerShell 中运行以下命令校验文件完整性：
+> ```powershell
+> Get-FileHash TabAgent-Lite.zip -Algorithm SHA256
+> ```
+
+---
+
+## 项目源码目录结构
+
+解压 `TabAgent-Lite.zip` 后，扩展内部结构清晰简洁，全部为原生文件：
+
+```text
+TabAgent-Lite/
+├── manifest.json          # MV3 权限配置（storage / activeTab / scripting / tabs + <all_urls>）
+├── background.js          # Service Worker：大模型 Fetch 请求、Tools 定义与 Agent 循环调度
+├── content.js             # 页面注入脚本：无障碍树提取、元素定位、高亮反馈与事件模拟
+├── popup.html             # 扩展图标弹窗 UI（“打开 AI 工作台” + “设置”）
+├── popup.css              # Popup 样式
+├── popup.js               # Popup 逻辑（记录当前目标网页 Tab 并唤起/聚焦工作台）
+├── chat.html              # 独立标签页 AI 工作台 UI（左侧配置栏 + 右侧对话区）
+├── chat.css               # 工作台样式（兼容 Chrome 109 原生 CSS）
+├── chat.js                # 工作台逻辑（chrome.storage.local 持久化、Port 保活、步骤卡片渲染）
+├── icons/                 # 原创钴蓝风格矢量与多尺寸 PNG 图标（16 / 48 / 128）
+├── LICENSE                # MIT 开源协议（适用于 TabAgent-Lite）
+├── README.md              # 扩展内置中文说明文档
+└── .gitignore             # Git 忽略规则
+```
 
 ---
 
 ## 环境要求
 
-- **操作系统**：Windows 7 SP1 64 位（推荐已安装 KB2999226 / UCRT 及 SHA-2 系统补丁，亦可在 Windows 10 / 11 64 位上运行）
-- **浏览器**：Google Chrome `109.0.5414.120`（x64，Windows 7 官方最终支持版本）或基于 Chromium `88+` 的 64 位浏览器
-- **大模型服务**：任意兼容 OpenAI `/v1/chat/completions` 接口格式的大模型 API Key（如 DeepSeek、硅基流动 SiliconFlow、Gemini 兼容端点、OpenAI、本地 Ollama 等）
+- **操作系统**：Windows 7 SP1 64 位（推荐安装 KB2999226 / UCRT 及 SHA-2 补丁），同样完美兼容 Windows 10 / 11、macOS 与 Linux
+- **浏览器**：Google Chrome `109.0.5414.120`（Windows 7 官方最终版）或任意基于 Chromium `88+` 的现代浏览器（Chrome / Edge 等）
+- **大模型接口**：任意兼容 OpenAI `/v1/chat/completions` 与 Function Calling（`tools`）格式的服务：
+  - 云端 API：DeepSeek、OpenAI、通义千问（DashScope 兼容模式）、SiliconFlow 等
+  - 本地 / 局域网模型：Ollama、LM Studio、vLLM（推荐支持工具调用的模型，如 `qwen2.5` 系列等）
 
 ---
 
 ## 快速使用指南
 
-### 第一步：下载并解压扩展压缩包（注意纯英文路径）
+### 第一步：下载并解压 `TabAgent-Lite.zip`
 
-1. 从本仓库下载 **`agentlimb-chrome-win7.zip`**。
-2. 将压缩包完整解压到一个**路径中不包含任何中文（或非 ASCII 字符）的文件夹**，例如：
+1. 从本仓库根目录或 **Releases** 页面下载 **`TabAgent-Lite.zip`**。
+2. 将压缩包完整解压到一个**纯英文路径（不含中文或非 ASCII 字符）**的目录下，例如：
    ```text
-   C:\agentlimb-chrome-win7
+   C:\TabAgent-Lite
    ```
-   或
-   ```text
-   D:\Tools\agentlimb-chrome-win7
-   ```
-   > ⚠️ **重要提示**：解压路径中**绝对不能有中文**（例如中文用户名桌面 `C:\Users\张三\Desktop\...` 或 `D:\下载\...`）。Windows 下 Chrome 加载含非 ASCII 路径的扩展会失败并报错：
-   > `Could not load javascript 'kernel/control/content/a11y-tree.js' for script.`
+   > ⚠️ **Windows 环境重要提醒**：Chrome 在加载未打包扩展时，若目录路径中包含中文（例如中文用户名桌面 `C:\Users\张三\Desktop\...`），可能会出现脚本路径加载失败。建议统一放置于纯英文目录。
 
-### 第二步：在 Chrome 中加载已解压的扩展程序
+### 第二步：安装到 Chrome 浏览器
 
-1. 打开 Chrome 浏览器，在地址栏输入并访问：
+1. 打开 Chrome 地址栏并访问：
    ```text
    chrome://extensions
    ```
-2. 开启页面右上角的 **开发者模式（Developer mode）** 开关。
-3. 点击左上角的 **加载已解压的扩展程序（Load unpacked）**。
-4. 选择刚才解压出来的文件夹（包含 `manifest.json` 的目录，例如 `C:\agentlimb-chrome-win7\agentlimb-chrome-win7` 或 `C:\agentlimb-chrome-win7`），确认后即可看到 **AgentLimb** 扩展已成功启用。
+2. 开启右上角的 **开发者模式（Developer mode）**。
+3. 点击左上角 **加载已解压的扩展程序（Load unpacked）**，选择解压后的 `TabAgent-Lite` 目录（内含 `manifest.json`），即可完成安装。
 
-### 第三步：下载并配置 `AgentLimb_Studio_Win7.exe`
+### 第三步：配置大模型接口
 
-1. 从本仓库下载 **`AgentLimb_Studio_Win7.exe`** 并双击运行。
-2. 首次启动或点击左下角 **「连接与模型设置」**，在配置弹窗中填写以下信息：
-   - **接口地址（API URL）**：填入兼容 OpenAI Chat Completions 的接口地址（可直接使用内置预设或手动填写，如 DeepSeek `https://api.deepseek.com/v1/chat/completions`、硅基流动 `https://api.siliconflow.cn/v1/chat/completions`、本地 Ollama �http://127.0.0.1:11434/v1/chat/completions` 等）。
-   - **API Key（密钥）**：填入你自己的大模型 API Key（支持勾选「显示明文」核对）。
-   - **模型名称（Model）**：填写目标模型 ID（如 `deepseek-chat`、`deepseek-ai/DeepSeek-V3`、`gemini-2.5-flash` 等）。
-   - **桥接端口**：默认 `8765`（如无冲突保持默认即可，支持 `1024~65535`）。
-   - 其他可选项：按需勾选「附带 `reasoning_effort` 参数」（仅推理模型需要）或「忽略 SSL 证书校验」。
-3. 点击 **「保存并进入工作台」**。
+1. 点击浏览器右上角扩展栏中的 **TabAgent-Lite** 图标。
+2. 点击 **「打开 AI 工作台」** 或 **「设置」**，在独立标签页左侧配置区填入参数：
+   - **快速预设**：内置 DeepSeek、OpenAI、Ollama 本地、通义千问等一键预设模板。
+   - **接口地址 (API URL)**：支持填写完整地址（如 `https://api.deepseek.com/v1/chat/completions`）或仅填 Base URL（自动补全 `/v1/chat/completions`）。
+   - **密钥 (API Key)**：填写你的 API Key（连接本地 Ollama 时可留空）。
+   - **模型名称 (Model)**：例如 `deepseek-chat`、`gpt-4o-mini`、`qwen2.5:7b`。
+   - **单轮最大工具步数**：默认 **`50`** 步；若输入 **大于 `50` 的数字或 `0`**，将自动启用 **无上限模式**。
+3. 点击 **「保存配置」**：数据将持久化保存在 `chrome.storage.local` 中。
 
-### 第四步：选择思考等级并自动连接扩展
+### 第四步：选择目标网页并下达指令
 
-1. 在工作台右上角（或设置中）选择所需的 **思考等级**：
-   - **低 (快速)**：极简思考、直接执行关键操作步骤，响应最快。
-   - **中 (均衡)**：执行前简要分析页面状态与目标元素，异常时自动尝试替代选择器。
-   - **高 (深度)**：启用深度推理与多步规划，每步输出分析、执行与回退策略，适合复杂多步骤网页任务。
-2. Studio 启动本地桥接服务后，**会自动与 Chrome 中已加载的 AgentLimb 扩展程序建立连接**，界面状态栏会更新为「`[已连接] Chrome 插件`」。
-   > 若状态显示「`[待授权] Chrome 插件`」，在 Chrome 工具栏点击 AgentLimb 扩展图标打开面板，点击 **「复制连接提示词」** 开启 30 分钟接入授权窗口，Studio 会自动完成配对，后续重启可自动重连。
-
-### 第五步：发布指令操控浏览器
-
-确认扩展已连接后，直接在底部输入框输入自然语言指令（`Enter` 发送，`Shift + Enter` 换行），或点击输入框上方的快捷按钮（**查看标签页**、**读取页面元素**、**总结当前页**）即可开始操控浏览器。执行期间可随时：
-- 在右侧 **运行流程** 面板查看每一步工具调用参数、耗时与返回状态；
-- 点击 **停止** 按钮随时中止当前自动化任务；
-- 使用 **导出MD** 或 **保存JSON** 将本次对话与操作步骤保存到本地。
+1. 在左侧 **「操控目标标签页」** 下拉框中确认要操作的网页（默认自动选择最近活跃的普通网页，也可直接通过 AI 的 `navigate` 工具新建并打开网址）。
+2. 在右侧对话输入框输入自然语言任务（`Enter` 发送，`Shift + Enter` 换行），例如：
+   - *“读取当前页面内容，总结核心信息并列出可操作按钮”*
+   - *“帮我打开 https://www.baidu.com 并搜索 Windows 7 Chrome 109”*
+   - *“分析当前页面的登录/检索表单，填入对应信息并提交”*
+3. 执行过程中，工作台会实时展开每一步的工具调用详情与耗时，目标网页上的被操作元素也会同步出现**天蓝色高亮框与点击波纹**；如需中途取消，随时点击 **「停止执行」** 即可。
 
 ---
 
-## Studio 功能与工作流说明
+## 内置工具与执行机制
 
-扩展与 Studio 之间通过本地 `127.0.0.1:8765~8780`（HTTP + SSE）通信：
-- **Studio 精简版内置操控工具**：`tabs_context`、`tab_new`、`navigate`、`read_page`、`find`、`computer`（点击 / 输入 / 按键 / 滚动 / 截图）、`form_input`、`javascript_eval`、`wait`、`say`、`ping`。
-- **Chrome 扩展完整内核工具目录（`0.8.2 / l22`）**：额外支持 `tab_close`、`tab_activate`、`browser_batch`、`read_console_messages`、`read_network_requests`（可供标准 MCP 客户端扩展接入）。
+```text
+┌──────────────────────────┐    chrome.runtime.Port    ┌──────────────────────────┐
+│  独立标签页工作台         │ ◄────── (实时事件流) ────► │  Service Worker          │
+│  chat.html / chat.js     │      + 20s 心跳保活       │  background.js           │
+└──────────────────────────┘                           └──────────┬───────┬───────┘
+                                                                  │       │
+                fetch (host_permissions: <all_urls> 绕过 CORS) ───┘       │ chrome.scripting
+                                  ▼                                       ▼ .executeScript
+                     ┌──────────────────────────┐            ┌──────────────────────────┐
+                     │ OpenAI 兼容大模型 API     │            │ 目标网页注入脚本          │
+                     │ DeepSeek / OpenAI /      │            │ content.js               │
+                     │ Ollama / Qwen            │            │ (无障碍树 + 高亮 + 交互) │
+                     └──────────────────────────┘            └──────────────────────────┘
+```
 
-所有对话记录与运行日志自动保存在程序同级 `agentlimb_data` 目录，方便回溯与调试。
+| 工具名称 | 核心能力说明 |
+|---|---|
+| `read_page` | 扫描目标网页（含同源 `iframe` 与开放 Shadow DOM）的可交互元素并分配稳定 `ref` 编号，同时提取页面标题、URL、滚动状态与正文摘要；密码及银行卡类敏感字段自动脱敏为 `[redacted]` |
+| `click_element` | 根据 `ref`（或备用 CSS 选择器）自动滚动元素至视口中央、显示高亮与点击波纹，并触发完整 Pointer / Mouse 点击事件；若点击引发跳转会自动等待新页面加载完成 |
+| `input_text` | 向 `<input>`、`<textarea>`、`<select>` 或 `contenteditable` 元素写入值并触发原生事件（兼容 React / Vue 受控组件），支持 `press_enter` 回车提交 |
+| `navigate` | 控制目标标签页跳转至指定 `http/https` 网址，或执行 `back` / `forward` / `reload`，并在页面加载完成后返回最新状态 |
+| `scroll_page` | 支持向下、向上、滚动到顶部或底部，辅助观察长页面折叠区域 |
 
 ---
 
 ## 常见问题排查
 
-| 现象 | 原因 | 解决方法 |
+| 现象 | 原因说明 | 解决方法 |
 |---|---|---|
-| Chrome 加载扩展时报错 `Could not load javascript 'kernel/control/content/a11y-tree.js' for script.` | 解压目录路径中含有中文或非 ASCII 字符 | 将文件夹移动到纯英文路径（如 `C:\agentlimb-chrome-win7`）后重新加载 |
-| Studio 显示「未连接」或「待授权」 | 扩展未加载、Service Worker 休眠，或未完成首次配对 | 确认 Chrome 已开启并启用扩展；点击 Chrome 扩展图标打开面板，必要时点击「复制连接提示词」触发连接与授权 |
-| Win7 下请求大模型 API 出现 SSL/TLS 证书报错 | 系统根证书老旧或使用了本地代理抓包 | 在「连接与模型设置」中勾选 **「忽略 SSL 证书校验」** 后重试 |
-| 扩展加载时弹出空白或部分按钮异常 | 使用的 Chromium 内核低于 `88` | 请在 Windows 7 上使用 Chrome `109.0.5414.120`（x64） |
+| Chrome 加载扩展提示无法读取 JS 文件 | 解压路径包含中文或特殊非 ASCII 字符 | 将 `TabAgent-Lite` 文件夹移动到纯英文路径（如 `C:\TabAgent-Lite`）后重新加载 |
+| 提示“属于浏览器受限页面，无法注入脚本” | 目标标签页是 `chrome://`、`edge://`、扩展商店或空白页 | 切换到普通 `http/https` 网页，或直接让 AI 执行 `navigate` 打开目标网址 |
+| 请求大模型时报错或一直无响应 | API 地址有误、Key 无效，或模型不支持 Function Calling（`tools`） | 检查接口地址是否兼容 OpenAI 格式；若使用本地 Ollama，请确认已开启且选用了支持工具调用的模型 |
+| 这个纯扩展版能否直接连本地 CLI 智能体（如 Codex / Claude Code）？ | 纯扩展版内置了大脑循环，只连接大模型 API 服务端，不作为 MCP Server 对外提供控制端口 | 如需由外部 MCP 智能体客户端反向驱动浏览器，请使用带有本地 Bridge 的双端架构版本 |
 
 ---
 
-## 原作者与开源协议
+## 开源协议与历史版本归档
 
-- **原项目名称**：AgentLimb
-- **原作者**：海森堡（hooosberg）
-- **原项目地址 & 官网链接**：
-  - GitHub 原仓库：https://github.com/hooosberg/AgentLimb
-  - 原作者产品页（落地页）：https://hooosberg.com/apps/agentlimb/
-  - 旧版站点（0.2 时代教程与文档）：https://agentlimb.com/
-- **开源协议**：本项目沿用原仓库协议 **Business Source License 1.1 (BSL 1.1)**，详见仓库根目录 [`LICENSE`](./LICENSE) 与上游原协议链接：
-  - https://github.com/hooosberg/AgentLimb/blob/main/LICENSE
-  - 个人学习、研究、评估测试等**非商业用途免费使用**；任何公司、组织或商业用途需向原作者获取商业授权。根据协议约定，自 **2030-04-12** 起自动转换为 **Apache License 2.0**。
+- **当前主线（`TabAgent-Lite.zip`）**：采用独立重构架构与原创图标资源，基于 **MIT License** 开源（完整协议文本位于压缩包内的 `LICENSE` 文件），可自由学习、修改、二次开发与分发。
+- **历史早期测试版（`v1.0.0`：`agentlimb-chrome-win7.zip` & `AgentLimb_Studio_Win7.exe`）**：作为早期探索性测试版保留于仓库根目录与 `v1.0.0` Release 中，其代码基于原作者海森堡（[hooosberg/AgentLimb](https://github.com/hooosberg/AgentLimb)）构建，仍沿用其原有的 **Business Source License 1.1 (BSL 1.1)**（详见仓库根目录 [`LICENSE`](./LICENSE)）。
 
 ---
 
-## 反馈与联系
+## 反馈与致谢
 
-如在 Windows 7 环境部署、Chrome 109 适配或 Studio 使用过程中遇到任何问题，欢迎通过邮箱反馈：
-
-- **项目反馈邮箱**：[`rntacwljomxmxik@suiemail.com`](mailto:rntacwljomxmxik@suiemail.com)
+- 无障碍树元素引用与敏感字段脱敏等浏览器自动化设计思路受开源社区先驱项目启发，在此一并致谢。
+- 欢迎通过 GitHub Issues 提交 Bug 反馈或功能建议，也可通过邮箱联系维护者：
+  - **反馈邮箱**：[`rntacwljomxmxik@suiemail.com`](mailto:rntacwljomxmxik@suiemail.com)
