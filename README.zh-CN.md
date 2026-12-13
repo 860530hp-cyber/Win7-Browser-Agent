@@ -1,229 +1,251 @@
 # Win7-Browser-Agent (TabAgent-Lite)
 
+[![Version](https://img.shields.io/badge/Version-v1.2.0-2563EB?style=flat-square)](https://github.com/860530hp-cyber/Win7-Browser-Agent/releases/tag/v1.2.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows%207%20SP1%20x64%2B-0078D6?style=flat-square)](#环境要求)
 [![Chrome](https://img.shields.io/badge/Chrome-109%2B%20(MV3)-2563EB?style=flat-square)](#环境要求)
-[![Architecture](https://img.shields.io/badge/Architecture-All--in--One%20Pure%20Extension-0EA5E9?style=flat-square)](#核心架构与版本更新说明)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(No%20Node%20%2F%20No%20Python)-16A34A?style=flat-square)](#核心架构与版本更新说明)
+[![Architecture](https://img.shields.io/badge/Architecture-All--in--One%20Pure%20Extension-0EA5E9?style=flat-square)](#核心架构与-v120-更新内容)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(No%20Node%20%2F%20No%20Python)-16A34A?style=flat-square)](#核心架构与-v120-更新内容)
 [![i18n](https://img.shields.io/badge/Language-Auto%20EN%20%2F%20%E4%B8%AD%E6%96%87-7C3AED?style=flat-square)](#自动中英文切换与界面国际化)
 [![License](https://img.shields.io/badge/License-MIT%20(TabAgent--Lite)-2563EB?style=flat-square)](#开源协议与历史版本归档)
 
 🌐 [English](./README.md) | **简体中文**
 
-> **Windows 7 (Chrome 109) 纯浏览器端 All-in-One AI 网页自动化扩展 · 零外部依赖 · 自动中英双语切换**
+> **Windows 7 (Chrome 109) 纯浏览器端 All-in-One AI 网页智能体扩展 · 跨域 `iframe` 穿透 · 在线代码编辑器原生读写 · 零 Python/Node 后台 · 自动中英双语切换**
 
-**Win7-Browser-Agent (`TabAgent-Lite`)** 是专为老旧系统环境（特别是 **Windows 7 最终官方版 Google Chrome `109.0.5414.120`**）打造的开源 AI 浏览器自动化项目，同时完美兼容 Windows 10 / 11、macOS 与 Linux 上的现代 Chromium 浏览器。
+**Win7-Browser-Agent（`TabAgent-Lite`）** 是专为老旧系统环境（特别是 **Windows 7 最终官方版 Google Chrome `109.0.5414.120`**）打造的开源纯浏览器端 AI 网页智能体，同时完美兼容 Windows 10 / 11、macOS 与 Linux 上的现代 Chromium 浏览器。
 
-自 `TabAgent-Lite` 架构重构起，项目彻底告别了早期 `v1.0.0` 测试版中繁琐的“Python 桌面客户端 + Chrome 扩展 + 本地桥接端口”双端分离架构，将大模型通信、Function Calling 决策循环与网页 DOM 操控全部融合进一个仅 **`53.86 KB`** 的纯前端 **Manifest V3 (MV3)** 浏览器扩展（`TabAgent-Lite.zip`，共 `21` 个文件）中。**无需安装 Node.js、无需 Python 环境、无需运行任何后台服务**，安装扩展并填入 API Key（或连接本地 Ollama）即可直接在浏览器内用自然语言操控网页。
+现代 AI 浏览器扩展在 Windows 7 上往往因依赖 Chrome 114+ 的 `chrome.sidePanel` API 或笨重的 Python / Node.js 桌面服务而无法运行。**`TabAgent-Lite` 彻底消除了本地后台与桥接服务**：大模型直连、Function Calling 决策循环、全帧跨域 DOM 操控与在线代码编辑器原生读写全部封装进一个仅 **`61.63 KB`** 的轻量 MV3 扩展包（`TabAgent-Lite-v1.2.0.zip`，共 21 个文件；解包源码亦可在仓库 [`TabAgent-Lite/`](./TabAgent-Lite) 目录直接浏览）。无需配置 Python/Node 环境，加载扩展并填入 API Key（或指向本地 Ollama）即可用自然语言全自动操控任意网页。
 
-**`TabAgent-Lite v1.1.0`（对应仓库 Release `v2.1.0`）新增特性**：扩展安装后将**自动检测浏览器界面语言**——非中文环境默认以**英文版**运行，简体中文或繁体中文环境自动切换为**中文版**，并支持在插件**设置面板中随时手动切换「自动检测 / English / 中文」**。
-
-> **历史版本保留说明**：仓库中早期发布的 `v1.0.0` 测试版本（`agentlimb-chrome-win7.zip` 与 `AgentLimb_Studio_Win7.exe`）及对应 Release 已完整保留作为历史归档，不会删除，方便需要双端桥接模式的用户按需取用。
+> **历史版本保留说明**：早期主线包 `TabAgent-Lite.zip`（`v1.1.0` / Release `v2.1.0`）以及早期双端测试版（`agentlimb-chrome-win7.zip`、`AgentLimb_Studio_Win7.exe` 与 `v1.0.0` Release）均完整保留在仓库中，不会被删除。
 
 ---
 
 ## 目录
 
-- [核心架构与版本更新说明](#核心架构与版本更新说明)
+- [核心架构与 v1.2.0 更新内容](#核心架构与-v120-更新内容)
 - [自动中英文切换与界面国际化](#自动中英文切换与界面国际化)
-- [发布文件清单与校验信息](#发布文件清单与校验信息)
-- [项目源码目录结构](#项目源码目录结构)
+- [Demo / Windows 7 安装演示视频](#demo--windows-7-安装演示视频)
+- [快速安装与使用](#快速安装与使用)
+- [文件下载与校验值](#文件下载与校验值)
+- [项目目录结构](#项目目录结构)
 - [环境要求](#环境要求)
-- [快速使用指南](#快速使用指南)
-- [内置工具与执行机制](#内置工具与执行机制)
-- [常见问题排查](#常见问题排查)
+- [内置工具集与执行流程](#内置工具集与执行流程)
+- [常见问题与排查](#常见问题与排查)
 - [开源协议与历史版本归档](#开源协议与历史版本归档)
 - [反馈与致谢](#反馈与致谢)
 
 ---
 
-## 核心架构与版本更新说明
+## 核心架构与 v1.2.0 更新内容
 
-### 一、主线 `TabAgent-Lite` 与早期测试版对比
+### `v1.2.0` 核心升级亮点
 
-| 对比维度 | 早期 `v1.0.0` 测试版（归档保留） | 当前主线 `TabAgent-Lite`（扩展 `v1.1.0` / Release `v2.1.0`） |
+- **全帧跨域 `iframe` 穿透**：通过 MV3 `chrome.scripting.executeScript` 的 `allFrames` / `frameIds` 能力与统一全局 `ref` 路由表，彻底打通同源及跨域嵌套 `iframe`，修复跨域 `iframe` 内页面元素无法读取与写入的问题。
+- **在线代码编辑器原生读写**：自动识别 **Monaco Editor**、**CodeMirror 5/6**、**Ace Editor** 为 `code_editor` 节点（即使位于跨域 `iframe` 内也能精准识别），优先通过 Chrome `MAIN` 世界原生编辑器 API（`executeEdits` / `setValue` / `dispatch`）读写完整源码（附带 `execCommand('insertText')` / 合成 `paste` 自动兜底），并全面优化 `contenteditable` 富文本输入体验。
+- **完整浏览器智能体工具集（10 项工具 · 零新增权限）**：新增 `read_editor_code`、`press_key`、`extract_text`、`wait`、`manage_tabs` 五大工具，并增强 `click_element`（支持双击）与 `scroll_page`（支持指定滚动容器 / `iframe` 滚动）；全程保持 **Windows 7 Chrome 109 MV3** 深度兼容，**零新增扩展权限**。
+
+### `TabAgent-Lite`（`v1.2.0`）与早期 `v1.0.0` 测试版对比
+
+| 维度 | 早期 `v1.0.0` 测试版（已归档） | `TabAgent-Lite` 当前主线（`v1.2.0`） |
 |---|---|---|
-| **架构形态** | 双端分离（`AgentLimb_Studio_Win7.exe` + Chrome 扩展） | **纯浏览器端 All-in-One 单扩展闭环** |
-| **依赖环境** | 需同时运行桌面端 EXE 与本地 HTTP/SSE 桥接端口 | **零外部依赖**（纯 HTML / CSS / Vanilla JS） |
-| **安装包体积** | `11.05 MB`（扩展包 + 桌面控制端） | **`53.86 KB`**（`55,148` 字节，共 `21` 个归档文件） |
-| **语言支持** | 单一中文界面 | **自动识别中英双语（`zh`/`zh-TW` 中文，其余英文）+ 设置页手动切换** |
-| **交互界面** | 外部独立窗体 + SidePanel 回退 | **Popup 快捷弹窗 + ChatGPT 风格独立标签页工作台** |
-| **页面操控方式** | Chrome `debugger` (CDP，浏览器顶部出现调试黄条) | **`chrome.scripting.executeScript` 按需注入 + 天蓝色高亮框与波纹反馈（无调试横幅）** |
-| **单轮步数控制** | 固定步数限制 | **默认 `50` 步；填写大于 `50` 或 `0` 自动切换无上限模式** |
-| **长对话上下文** | 常规传递 | **超长时自动折叠早期页面快照，防止长任务爆 Token** |
-| **品牌与开源协议** | 沿用上游测试命名与 BSL 1.1 | **全新独立命名 `TabAgent-Lite`、原创矢量图标、MIT 开源协议** |
+| **架构形态** | 双端分离（`AgentLimb_Studio_Win7.exe` + Chrome 扩展） | **纯浏览器端 All-in-One MV3 扩展** |
+| **运行依赖** | Python / PyInstaller 桌面端 + 本地 HTTP/SSE 桥接 | **零外部依赖**（纯 HTML / CSS / Vanilla JS） |
+| **下载体积** | 合计 `11.05 MB`（EXE + 扩展包） | **`61.63 KB`**（`63,106` 字节，21 个文件） |
+| **交互界面** | 外部桌面窗口 + 侧边栏兼容层 | **Popup 快速启动器 + ChatGPT 风格独立 AI 工作台标签页** |
+| **iframe 与代码编辑器** | 仅顶层页面 / 同源表单 | **全帧跨域 `iframe` 穿透 + Monaco / CodeMirror 5 & 6 / Ace 原生 `code_editor` 读写** |
+| **页面控制方式** | `chrome.debugger`（CDP，会常驻黄色调试横幅） | **`chrome.scripting.executeScript` 按需注入 + 天蓝色高亮框与点击涟漪（无调试横幅）** |
+| **内置工具数量** | 基础单帧操作 | **10 项完整智能体工具**（含代码读写、快捷键、文本提取、等待与多标签页管理） |
+| **语言支持** | 仅中文 | **中英文自动检测（`_locales` + `i18n.js`）+ 设置面板随时手动切换** |
+| **步数控制** | 固定步数上限 | **默认每轮 `50` 步；填入 `0` 或 `> 50` 即开启无限制（Unlimited）模式** |
+| **长上下文防爆** | 常规历史透传 | **自动折叠较早页面快照，防止长任务 Token 溢出** |
+| **品牌与协议** | 上游测试命名 / BSL 1.1 | **独立 `TabAgent-Lite` 品牌、原创矢量图标、MIT 协议** |
 
-### 二、针对 Windows 7 Chrome 109 的专项兼容性设计
+### 专为 Windows 7 & Chrome 109 打造的工程细节
 
-1. **彻底规避高版本 MV3 API 报错**：
-   - 绝对不使用 `chrome.sidePanel`（Chrome 114+ 引入）与 `chrome.runtime.getContexts`（Chrome 116+ 引入）。
-   - 采用 `action.default_popup` 弹出轻量导航面板（提供「打开 AI 工作台」与「设置」入口），并自动记录点击扩展前的网页标签页，在独立标签页 `chat.html` 中实现完整 AI 交互与配置管理。
-2. **Service Worker 长任务保活与跨域直连**：
-   - 通过 `manifest.json` 配置 `host_permissions: ["<all_urls>"]`，在 `background.js` 中直接发起 `fetch` 请求，原生绕过网页 CORS 跨域限制，直连 DeepSeek、OpenAI、通义千问（DashScope）或本地/局域网 Ollama。
-   - 工作台与 Service Worker 建立 `chrome.runtime.connect` 长连接并附带 20 秒 `PING` 心跳保活，防止 Chrome 109 在长推理请求期间回收后台 Worker。
-3. **后台标签页定位防卡死优化**：
-   - 修复 Chrome 109 不支持 `scrollIntoView({ behavior: 'instant' })` 的兼容性异常（统一采用 `behavior: 'auto'`）。
-   - 针对独立工作台占用前台焦点导致目标网页处于后台、`requestAnimationFrame` 被浏览器节流暂停的问题，实现 `rAF + setTimeout` 双保险布局等待（`waitLayoutSettled`），确保后台网页元素点击与输入稳定执行。
-4. **中文输入法与现代前端框架适配**：
-   - 对话框回车发送支持 `!e.isComposing` 判定，避免 Windows 中文输入法选词回车误触发提交。
-   - `content.js` 使用跨 `iframe` 安全的 `HTMLInputElement.prototype` / `HTMLTextAreaElement.prototype` 原生 `value` setter 注入文本并派发完整事件链，兼容 React / Vue 受控表单。
+1. **彻底规避高版本 Chrome API 报错**：
+   - 不使用 `chrome.sidePanel`（Chrome 114+）与 `chrome.runtime.getContexts`（Chrome 116+）。
+   - 采用 `action.default_popup` 弹出快速入口，打开独立 AI 工作台标签页（`chat.html`）前自动记录当前活跃目标网页标签。
+2. **Service Worker 直连免跨域 & 长任务保活**：
+   - 通过 `host_permissions: ["<all_urls>"]` 由 `background.js` 直接发起 `fetch` 请求，原生支持 OpenAI、DeepSeek、通义千问（DashScope）、硅基流动及局域网 / 本机 Ollama，无 CORS 跨域拦截。
+   - 使用 `chrome.runtime.connect` 长连接配合 20 秒 `PING` 心跳保活，防止 Chrome 109 在长推理或多步任务期间休眠 Service Worker。
+3. **跨帧与后台标签页稳定执行**：
+   - 规避 Chrome 109 不支持 `scrollIntoView({ behavior: 'instant' })` 的兼容问题，统一改用 `behavior: 'auto'`。
+   - 跨 `allFrames` 注入 `content.js` 并维护全局 `ref` 到 `frameId` 的映射；采用 `rAF + setTimeout` 混合 `waitLayoutSettled` 机制，即使目标网页位于后台标签页也不会卡死。
+4. **原生代码编辑器桥接 & 中文输入法兼容**：
+   - 通过 `chrome.scripting.executeScript({ world: 'MAIN' })` 桥接至页面主世界，直接调用 Monaco、CodeMirror 5/6 与 Ace 原生编辑器 API 读写完整代码，并内置 `execCommand('insertText')` 与合成 `paste` 兜底。
+   - 输入框严格检查 `!e.isComposing`，避免中文输入法回车选词误发送；表单写入兼容 React / Vue 受控组件与 `contenteditable` 富文本编辑器。
 
 ---
 
 ## 自动中英文切换与界面国际化
 
-自 **`TabAgent-Lite v1.1.0`（Release `v2.1.0`）** 起，单个扩展安装包即可同时适配全球多语言环境：
+内置 `_locales` 与共享运行时词典 `i18n.js`（`TabAgentI18n`）：
 
-- **自动语言识别（`Auto`）**：通过标准 `_locales` 多语言包（`en`、`zh`、`zh_CN`、`zh_TW`）与共享 `i18n.js`（`TabAgentI18n`），扩展会检测当前浏览器界面语言（`chrome.i18n.getUILanguage()` / `navigator.language`）：
-  - 若浏览器为**英文或其他非中文语言** -> 自动启用 **English** 界面（`default_locale: "en"`）。
-  - 若浏览器为**简体中文或繁体中文（`zh*`）** -> 自动启用**中文**界面。
-- **设置内手动切换**：点击工作台左侧 **设置（Settings）** 中的语言选项，可在 **自动检测 / English / 中文** 之间自由切换并持久化保存至 `chrome.storage.local`（`tabagent_language`），Popup 与工作台页面会同步生效。
-
----
-
-## 发布文件清单与校验信息
-
-仓库根目录与 Releases 中提供的发布文件及校验值如下（下载后建议核对哈希值以确保文件完整）：
-
-### 当前主线正式版本（推荐下载）
-
-| 文件名 | 类型与规格 | 文件大小 | SHA-256 | MD5 |
-|---|---|---|---|---|
-| **`TabAgent-Lite.zip`** | **Chrome MV3 纯浏览器端 All-in-One 扩展（`v1.1.0` / Release `v2.1.0`，含 `21` 个文件，自动中英双语）** | `55,148` 字节 (`53.86 KB`) | `1E37128775B4A7FB17E4C13E408BEC828696484E04E684DE96B37154E2E082D1` | `7AD7B1F91B29C779BDF58331F82B754C` |
-
-### 历史早期测试版本（归档保留，不删除）
-
-| 文件名 | 类型与规格 | 文件大小 | SHA-256 | MD5 |
-|---|---|---|---|---|
-| `agentlimb-chrome-win7.zip` | 早期测试版 Chrome MV3 扩展包（需配合 Studio EXE） | `1,831,202` 字节 (`1.75 MB`) | `EFAB8D529DB627D8D3C774917C417AD864762B1314DBB9EC9EBFF16CD32161AC` | `E799DBDA58A50395047CBE4E7A33FACE` |
-| `AgentLimb_Studio_Win7.exe` | 早期测试版 Python 3.8 / PyInstaller 桌面端控制程序 | `9,748,752` 字节 (`9.30 MB`) | `FA9BA44693091A963CBBCE544B859A3DFE5F22436489C60A633F670EA55F3A8B` | `14146DA24FD32F686E8A28841218482E` |
-
-> 可在 Windows PowerShell 中运行以下命令校验文件完整性：
-> ```powershell
-> Get-FileHash TabAgent-Lite.zip -Algorithm SHA256
-> ```
+- **自动检测（`Auto`）**：首次安装时自动读取 Chrome 界面语言（`chrome.i18n.getUILanguage()` / `navigator.language`）：
+  - **简体/繁体中文浏览器（`zh*`）** -> 自动启用**中文界面**。
+  - **其他语言浏览器** -> 自动启用**英文界面**（`default_locale: "en"`）。
+- **随时手动切换**：在 **AI 工作台 -> 设置（Settings）** 中可自由切换 **`Auto` / `English` / `中文`**，配置持久化存储在 `chrome.storage.local` 的 `tabagent_language` 键下，Popup 与 AI 工作台实时同步生效。
 
 ---
 
-## 项目源码目录结构
+## Demo / Windows 7 安装演示视频
 
-解压 `TabAgent-Lite.zip` 后，扩展内部共包含 21 个原生文件，结构清晰简洁：
+直观查看 **TabAgent-Lite** 在 **Windows 7（Chrome 109 MV3）** 下的完整解压加载与运行效果（零 Python/Node 后台）：
+
+https://github.com/user-attachments/assets/5067a84b-75ba-452e-9141-eadf9d065bb9
+
+---
+
+## 快速安装与使用
+
+### 1. 下载并解压（注意纯英文路径）
+
+1. 前往 [**Releases（`v1.2.0`）**](https://github.com/860530hp-cyber/Win7-Browser-Agent/releases/tag/v1.2.0) 下载 **`TabAgent-Lite.zip`**（或直接下载仓库根目录的 **`TabAgent-Lite-v1.2.0.zip`**）。
+2. 将压缩包解压到一个**纯英文路径**（避免中文/非 ASCII 路径导致 Windows 版 Chrome 无法加载扩展脚本）：
+   ```text
+   C:\TabAgent-Lite
+   ```
+   > **安装提醒**：加载扩展时请选择**包含 `manifest.json` 的内层 `TabAgent-Lite` 目录**，不要选到外层嵌套文件夹。
+
+### 2. 在 Chrome 中加载扩展
+
+1. 打开 Chrome 地址栏输入 `chrome://extensions` 并回车。
+2. 打开右上角的**开发者模式（Developer mode）**开关。
+3. 点击**加载已解压的扩展程序（Load unpacked）**，选中包含 `manifest.json` 的 `TabAgent-Lite` 文件夹。
+
+### 3. 配置语言与大模型服务
+
+1. 点击浏览器工具栏上的 **TabAgent-Lite** 图标，点击**打开 AI 工作台**或**设置**。
+2. 在左侧设置面板中填写配置：
+   - **语言（Language）**：默认 `Auto` 自动识别，也可手动固定为 `中文` 或 `English`。
+   - **快捷预设**：内置 OpenAI、DeepSeek、本地 Ollama、通义千问一键模板。
+   - **API URL**：填写完整接口（如 `https://api.deepseek.com/v1/chat/completions`）或 Base URL（自动补全 `/v1/chat/completions`）。
+   - **API Key**：填入对应服务商的密钥（本地 Ollama 可留空）。
+   - **模型名称（Model Name）**：如 `deepseek-chat`、`gpt-4o-mini`、`qwen2.5:7b`。
+   - **最大步数（Max Steps）**：默认 **`50`**；填入 **`0`** 或大于 **`50`** 的数值即可开启**无限制（Unlimited）**模式。
+3. 点击**保存设置（Save Settings）**（保存在本地 `chrome.storage.local`）。
+
+### 4. 选择目标标签页并开始自动化
+
+1. 确认目标网页标签（默认自动锁定最近活跃的普通网页，也可直接让 AI 调用 `navigate` / `manage_tabs` 打开或切换页面）。
+2. 输入自然语言指令（`Enter` 发送，`Shift + Enter` 换行）：
+   - *“读取当前页面及嵌套 iframe 里的内容，总结重点并列出可点击按钮。”*
+   - *“读取右侧在线代码编辑器中的完整代码，修复里面的 bug 并写回编辑器。”*
+   - *“打开 https://example.com，搜索文档并提取第一条结果的正文。”*
+3. 工作台会实时展示工具调用卡片，目标网页上的被操作元素会呈现**天蓝色高亮框与点击涟漪**；随时可点击停止按钮安全中断。
+
+---
+
+## 文件下载与校验值
+
+下载后可在本地校验文件完整性：
+
+### 当前推荐主线版本（`v1.2.0`）
+
+| 文件名 | 说明 | 体积 | SHA-256 | MD5 |
+|---|---|---|---|---|
+| **`TabAgent-Lite-v1.2.0.zip`** *（Release 附件名：`TabAgent-Lite.zip`）* | **纯 MV3 All-in-One 扩展（`v1.2.0`，21 个文件，支持跨域 `iframe` 穿透与代码编辑器原生读写，自动中英双语）** | `63,106` 字节（`61.63 KB`） | `66BAC5F797892182D9673A2841E7D0AB455FBEC84D5DBC7F1C77EA7814BE2D8E` | `BAA6DF705C9AE8ED5034BC2114D3A28D` |
+
+> `v1.2.0` 解包源码已同步上传至仓库 [`TabAgent-Lite/`](./TabAgent-Lite) 目录，可直接在线查阅全部源码。
+
+### 历史版本归档（完整保留）
+
+| 文件名 | 说明 | 体积 | SHA-256 | MD5 |
+|---|---|---|---|---|
+| `TabAgent-Lite.zip` | 上一版纯 MV3 主线包（`v1.1.0` / Release `v2.1.0`，21 个文件，自动中英双语） | `55,148` 字节（`53.86 KB`） | `1E37128775B4A7FB17E4C13E408BEC828696484E04E684DE96B37154E2E082D1` | `7AD7B1F91B29C779BDF58331F82B754C` |
+| `agentlimb-chrome-win7.zip` | 归档早期 `v1.0.0` 测试版 Chrome 扩展（需配合 Studio EXE） | `1,831,202` 字节（`1.75 MB`） | `EFAB8D529DB627D8D3C774917C417AD864762B1314DBB9EC9EBFF16CD32161AC` | `E799DBDA58A50395047CBE4E7A33FACE` |
+| `AgentLimb_Studio_Win7.exe` | 归档早期 `v1.0.0` Python 3.8 / PyInstaller Windows 7 桌面端桥接程序 | `9,748,752` 字节（`9.30 MB`） | `FA9BA44693091A963CBBCE544B859A3DFE5F22436489C60A633F670EA55F3A8B` | `14146DA24FD32F686E8A28841218482E` |
+
+在 Windows PowerShell 中本地校验：
+
+```powershell
+Get-FileHash TabAgent-Lite-v1.2.0.zip -Algorithm SHA256
+```
+
+---
+
+## 项目目录结构
+
+仓库的 [`TabAgent-Lite/`](./TabAgent-Lite) 目录与 `TabAgent-Lite-v1.2.0.zip` 包含完全一致的 21 个原生扩展文件：
 
 ```text
 TabAgent-Lite/
-├── manifest.json                 # MV3 权限配置（storage / activeTab / scripting / tabs + <all_urls> + default_locale: en）
-├── i18n.js                       # 中英双语运行时切换模块（自动检测 + tabagent_language 手动偏好）
-├── background.js                 # Service Worker：大模型 Fetch 请求、Tools 定义与 Agent 循环调度
-├── content.js                    # 页面注入脚本：无障碍树提取、元素定位、高亮反馈与事件模拟
-├── popup.html / .css / .js       # 扩展图标弹窗 UI（“打开 AI 工作台” + “设置”）
-├── chat.html / .css / .js        # 独立标签页 AI 工作台 UI（左侧配置栏 + 右侧对话区）
+├── manifest.json                 # MV3 配置（v1.2.0，零新增权限，default_locale: "en"）
+├── i18n.js                       # 共享中英双语词典与自动语言检测（支持 tabagent_language 覆盖）
+├── background.js                 # Service Worker：免跨域大模型请求、全帧路由器、MAIN 世界编辑器桥接与 Agent 循环
+├── content.js                    # 按需注入帧脚本：无障碍交互树、code_editor 识别器、高亮涟漪与 DOM 执行器
+├── popup.html / .css / .js       # 扩展工具栏弹窗入口（打开 AI 工作台 / 设置）
+├── chat.html / .css / .js        # ChatGPT 风格独立 AI 工作台标签页与配置侧边栏
 ├── _locales/
-│   ├── en/messages.json          # 英文语言包
-│   ├── zh/messages.json          # 中文基础语言包
-│   ├── zh_CN/messages.json       # 简体中文语言包
-│   └── zh_TW/messages.json       # 繁体中文对应语言包
-├── icons/                        # 原创钴蓝风格矢量（SVG）与多尺寸 PNG 图标（16 / 48 / 128）
+│   ├── en/messages.json          # 英文扩展元数据
+│   ├── zh/messages.json          # 中文兜底元数据
+│   ├── zh_CN/messages.json       # 简体中文扩展元数据
+│   └── zh_TW/messages.json       # 繁体中文扩展元数据
+├── icons/                        # 原创钴蓝矢量图标与 16/48/128 PNG 图标
 ├── LICENSE                       # MIT 开源协议（适用于 TabAgent-Lite）
-├── README.md                     # 扩展内置说明文档
-└── .gitignore                    # Git 忽略规则
+├── README.md                     # 扩展内置双语速查文档
+└── .gitignore
 ```
 
 ---
 
 ## 环境要求
 
-- **操作系统**：Windows 7 SP1 64 位（推荐安装 KB2999226 / UCRT 及 SHA-2 补丁），同样完美兼容 Windows 10 / 11、macOS 与 Linux
-- **浏览器**：Google Chrome `109.0.5414.120`（Windows 7 官方最终版）或任意基于 Chromium `88+` 的现代浏览器（Chrome / Edge 等）
-- **大模型接口**：任意兼容 OpenAI `/v1/chat/completions` 与 Function Calling（`tools`）格式的服务：
-  - 云端 API：DeepSeek、OpenAI、通义千问（DashScope 兼容模式）、SiliconFlow 等
-  - 本地 / 局域网模型：Ollama、LM Studio、vLLM（推荐支持工具调用的模型，如 `qwen2.5` 系列等）
+- **操作系统**：Windows 7 SP1 64 位（建议已安装 KB2999226 / UCRT 与 SHA-2 补丁），同时完全支持 Windows 10 / 11、macOS 与 Linux
+- **浏览器**：Google Chrome `109.0.5414.120`（Windows 7 最终官方版）或任意 Chromium `88+` 浏览器（Chrome、Edge、Brave 等）
+- **大模型接口**：任意兼容 OpenAI `/v1/chat/completions` 且支持 Function Calling（`tools`）的接口：
+  - **云端 API**：OpenAI、DeepSeek、通义千问（DashScope 兼容接口）、硅基流动等
+  - **本地 / 自建服务**：Ollama、LM Studio、vLLM（推荐支持工具调用的模型，如 `qwen2.5`）
 
 ---
 
-## 快速使用指南
-
-### 第一步：下载并解压 `TabAgent-Lite.zip`
-
-1. 从本仓库根目录或 **Releases** 页面下载 **`TabAgent-Lite.zip`**。
-2. 将压缩包完整解压到一个**纯英文路径（不含中文或非 ASCII 字符）**的目录下，例如：
-   ```text
-   C:\TabAgent-Lite
-   ```
-   > ⚠️ **Windows 环境重要提醒**：Chrome 在加载未打包扩展时，若目录路径中包含中文（例如中文用户名桌面 `C:\Users\张三\Desktop\...`），可能会出现脚本路径加载失败。建议统一放置于纯英文目录。
-
-### 第二步：安装到 Chrome 浏览器
-
-1. 打开 Chrome 地址栏并访问：
-   ```text
-   chrome://extensions
-   ```
-2. 开启右上角的 **开发者模式（Developer mode）**。
-3. 点击左上角 **加载已解压的扩展程序（Load unpacked）**，选择解压后的 `TabAgent-Lite` 目录（内含 `manifest.json`）：即可完成安装。
-
-### 第三步：配置语言与大模型接口
-
-1. 点击浏览器右上角扩展栏中的 **TabAgent-Lite** 图标。
-2. 点击 **「打开 AI 工作台」** 或 **「设置」**，在独立标签页左侧配置区填入参数：
-   - **界面语言（Language）**：默认根据浏览器自动识别，也可手动切换为 `English` 或 `中文`。
-   - **快速预设**：内置 DeepSeek、OpenAI、Ollama 本地、通义千问等一键预设模板。
-   - **接口地址 (API URL)**：支持填写完整地址（如 `https://api.deepseek.com/v1/chat/completions`）或仅填 Base URL（自动补全 `/v1/chat/completions`）。
-   - **密钥 (API Key)**：填写你的 API Key（连接本地 Ollama 时可留空）。
-   - **模型名称 (Model)**：例如 `deepseek-chat`、`gpt-4o-mini`、`qwen2.5:7b`。
-   - **单轮最大工具步数**：默认 **`50`** 步；若输入 **大于 `50` 的数字或 `0`**，将自动启用 **无上限模式**。
-3. 点击 **「保存配置」**：数据将持久化保存在 `chrome.storage.local` 中。
-
-### 第四步：选择目标网页并下达指令
-
-1. 在左侧 **「操控目标标签页」** 下拉框中确认要操作的网页（默认自动选择最近活跃的普通网页，也可直接通过 AI 的 `navigate` 工具新建并打开网址）。
-2. 在右侧对话输入框输入自然语言任务（`Enter` 发送，`Shift + Enter` 换行），例如：
-   - *“读取当前页面内容，总结核心信息并列出可操作按钮”*
-   - *“帮我打开 https://www.baidu.com 并搜索 Windows 7 Chrome 109”*
-   - *“分析当前页面的登录/检索表单，填入对应信息并提交”*
-3. 执行过程中，工作台会实时展开每一步的工具调用详情与耗时，目标网页上的被操作元素也会同步出现**天蓝色高亮框与点击波纹**；如需中途取消，随时点击 **「停止执行」** 即可。
-
----
-
-## 内置工具与执行机制
+## 内置工具集与执行流程
 
 ```text
-┌────────────────────────┐    chrome.runtime.Port    ┌──────────────────────────┐
-│  独立标签页工作台         │ ◄────── (实时事件流) ────► │  Service Worker          │
-│  chat.html / chat.js     │      + 20s 心跳保活       │  background.js           │
+┌──────────────────────────┐    chrome.runtime.Port    ┌──────────────────────────┐
+│   独立 AI 工作台标签页    │ ◀────（实时事件流）────▶ │     Service Worker       │
+│   chat.html / chat.js    │     + 20s PING 心跳保活   │     background.js        │
 └──────────────────────────┘                           └──────────┬───────┬───────┘
                                                                   │       │
-                fetch (host_permissions: <all_urls> 绕过 CORS) ───┘       │ chrome.scripting
-                                  ▼                                       ▼ .executeScript
-                     ┌──────────────────────────┐            ┌──────────────────────────┐
-                     │ OpenAI 兼容大模型 API     │            │ 目标网页注入脚本          │
-                     │ DeepSeek / OpenAI /      │            │ content.js               │
-                     │ Ollama / Qwen            │            │ (无障碍树 + 高亮 + 交互) │
-                     └──────────────────────────┘            └────────────────────┘
+          fetch (<all_urls> 权限，免 CORS 跨域) ──────────────────┘       │ chrome.scripting.executeScript
+                                  ▼                                       ▼（allFrames / frameIds + MAIN 世界）
+                     ┌──────────────────────────┐            ┌──────────────────────────────┐
+                     │ OpenAI 兼容大模型接口     │            │ 目标网页 + 全帧同源/跨域 iframe │
+                     │ OpenAI / DeepSeek /      │            │ content.js + MAIN 编辑器桥接   │
+                     │ Ollama / 通义千问         │            │ （全局 ref + code_editor）    │
+                     └──────────────────────────┘            └──────────────────────────────┘
 ```
 
-| 工具名称 | 核心能力说明 |
+| 工具名称 | 功能说明 |
 |---|---|
-| `read_page` | 扫描目标网页（含同源 `iframe` 与开放 Shadow DOM）的可交互元素并分配稳定 `ref` 编号，同时提取页面标题、URL、滚动状态与正文摘要；密码及银行卡类敏感字段自动脱敏为 `[redacted]` |
-| `click_element` | 根据 `ref`（或备用 CSS 选择器）自动滚动元素至视口中央、显示高亮与点击波纹，并触发完整 Pointer / Mouse 点击事件；若点击引发跳转会自动等待新页面加载完成 |
-| `input_text` | 向 `<input>`、`<textarea>`、`<select>` 或 `contenteditable` 元素写入值并触发原生事件（兼容 React / Vue 受控组件），支持 `press_enter` 回车提交 |
-| `navigate` | 控制目标标签页跳转至指定 `http/https` 网址，或执行 `back` / `forward` / `reload`，并在页面加载完成后返回最新状态 |
-| `scroll_page` | 支持向下、向上、滚动到顶部或底部，辅助观察长页面折叠区域 |
+| `read_page` | 扫描顶层页面、开放 Shadow DOM 及**同源 / 跨域 `iframe`**（`allFrames`），分配统一全局 `ref` ID，自动将 Monaco / CodeMirror 5 & 6 / Ace 识别为 `code_editor` 节点，并自动脱敏密码与银行卡字段为 `[redacted]`。 |
+| `click_element` | 按全局 `ref` 路由至精准 `frameId`（或回退 CSS 选择器），自动滚动居中、绘制高亮与点击涟漪，支持**单击与双击**，并在触发跳转时自动等待页面就绪。 |
+| `input_text` | 支持向 `<input>`、`<textarea>`、`<select>`、`contenteditable` 富文本及在线 `code_editor` 写入内容（代码编辑器优先调用 `MAIN` 世界原生 API，并内置 `execCommand` / 合成 `paste` 兜底），可选 `press_enter` 自动提交。 |
+| `read_editor_code` | 直接读取已识别的 Monaco、CodeMirror 5/6、Ace 代码编辑器中的**完整无截断源码**（支持位于跨域 `iframe` 内的编辑器）。 |
+| `press_key` | 向当前焦点元素或指定 `ref` 所在帧发送快捷键与特殊按键（如 `Enter`、`Escape`、`Tab`、`Ctrl+A` 等）。 |
+| `scroll_page` | 支持对整页、指定滚动容器 `ref` 或嵌入式 `iframe` 进行上滚、下滚、滚至顶部或滚至底部操作。 |
+| `extract_text` | 提取整页、指定 `ref` 区域或指定 `iframe` 中的干净纯文本内容，过滤无关标记噪声。 |
+| `navigate` | 打开 `http/https` 网址，或执行 `back` / `forward` / `reload` 导航并在加载完成后返回最新页面状态。 |
+| `wait` | 显式等待异步界面渲染、动画过渡或网络加载完成，提升复杂动态网页的执行稳定性。 |
+| `manage_tabs` | 在智能体循环中直接列出已打开标签页、切换目标标签页、新建标签页或关闭标签页。 |
 
 ---
 
-## 常见问题排查
+## 常见问题与排查
 
-| 现象 | 原因说明 | 解决方法 |
+| 常见问题 | 可能原因 | 解决方法 |
 |---|---|---|
-| Chrome 加载扩展提示无法读取 JS 文件 | 解压路径包含中文或特殊非 ASCII 字符 | 将 `TabAgent-Lite` 文件夹移动到纯英文路径（如 `C:\TabAgent-Lite`）后重新加载 |
-| 提示“属于浏览器受限页面，无法注入脚本” | 目标标签页是 `chrome://`、`edge://`、扩展商店或空白页 | 切换到普通 `http/https` 网页，或直接让 AI 执行 `navigate` 打开目标网址 |
-| 请求大模型时报错或一直无响应 | API 地址有误、Key 无效，或模型不支持 Function Calling（`tools`） | 检查接口地址是否兼容 OpenAI 格式；若使用本地 Ollama，请确认已开启且选用了支持工具调用的模型 |
-| 这个纯扩展版能否直接连本地 CLI 智能体（如 Codex / Claude Code）？ | 纯扩展版内置了大脑循环，只连接大模型 API 服务端，不作为 MCP Server 对外提供控制端口 | 如需由外部 MCP 智能体客户端反向驱动浏览器，请使用带有本地 Bridge 的双端架构版本 |
+| Windows 下 Chrome 提示无法加载扩展 JS 文件 | 解压目录包含中文/非 ASCII 字符，或选到了包含外层嵌套文件夹的目录 | 将 `TabAgent-Lite` 移动至纯英文路径（如 `C:\TabAgent-Lite`），并在 `chrome://extensions` 中选择直接包含 `manifest.json` 的内层目录重新加载。 |
+| 提示“无法向受限浏览器页面注入脚本” | 目标标签页为 `chrome://`、`edge://`、Chrome 应用商店或 `about:blank` | 切换至普通 `http/https` 网页标签，或直接让 AI 使用 `navigate` 打开目标网址。 |
+| 大模型请求失败或卡住 | 接口地址有误、API Key 无效，或所选模型不支持 Function Calling（`tools`） | 确认接口兼容 OpenAI Chat Completions；若使用本地 Ollama，请确认已开启服务且选用了支持工具调用的模型。 |
+| 这个纯扩展版能否直接连本地 CLI 智能体（如 Codex / Claude Code）？ | 纯扩展版内置了大脑循环，只主动连接大模型 API，不作为 MCP Server 对外提供控制端口 | 如需由外部 MCP 智能体客户端反向驱动浏览器，请使用带有本地 Bridge 的双端架构版本。 |
 
 ---
 
 ## 开源协议与历史版本归档
 
-- **当前主线（`TabAgent-Lite.zip`）**：采用独立重构架构与原创图标资源，基于 **MIT License** 开源（完整协议文本位于压缩包内的 `LICENSE` 文件，可自由学习、修改、二次开发与分发。
-- **历史早期测试版（`v1.0.0`：`agentlimb-chrome-win7.zip` & `AgentLimb_Studio_Win7.exe`）**：作为早期探索性测试版保留于仓库根目录与 `v1.0.0` Release 中，其代码基于原作者海森堡（[hooosberg/AgentLimb](https://github.com/hooosberg/AgentLimb)）构建，仍沿用其原有的 **Business Source License 1.1 (BSL 1.1)**（详见仓库根目录 [`LICENSE`](./LICENSE)）。
+- **当前主线（[`TabAgent-Lite/`](./TabAgent-Lite)、`TabAgent-Lite-v1.2.0.zip`、`TabAgent-Lite.zip`）**：采用独立重构架构与原创图标资源，基于 **MIT License** 开源（完整协议文本位于 [`TabAgent-Lite/LICENSE`](./TabAgent-Lite/LICENSE)），可自由学习、修改、二次开发与分发。
+- **历史早期测试版（`v1.0.0`：`agentlimb-chrome-win7.zip` & `AgentLimb_Studio_Win7.exe`）**：作为早期探索性测试版完整保留于仓库根目录与 `v1.0.0` Release 中，其代码基于原作者海森堡（[hooosberg/AgentLimb](https://github.com/hooosberg/AgentLimb)）构建，仍沿用原有的 **Business Source License 1.1 (BSL 1.1)**（详见仓库根目录 [`LICENSE`](./LICENSE)）。
 
 ---
 
