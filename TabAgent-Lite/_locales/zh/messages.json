@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "TabAgent-Lite",
+    "description": "扩展名称"
+  },
+  "extDesc": {
+    "message": "轻量级纯浏览器端 AI 网页自动化助手（兼容 Windows 7 Chrome 109 MV3，无需本地服务）",
+    "description": "扩展描述"
+  }
+}
