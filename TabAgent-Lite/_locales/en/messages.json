@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "TabAgent-Lite",
+    "description": "Extension name"
+  },
+  "extDesc": {
+    "message": "Lightweight all-in-one browser-side AI web automation assistant (Win7 Chrome 109 MV3, no local server required).",
+    "description": "Extension description"
+  }
+}
