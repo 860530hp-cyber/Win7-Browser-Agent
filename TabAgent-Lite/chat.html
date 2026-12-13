@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TabAgent-Lite · AI Workbench</title>
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <div id="app" class="app-layout">
+    <!-- Left Settings & Controls Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <img src="icons/icon48.png" alt="TabAgent-Lite" class="brand-logo">
+          <div>
+            <div class="brand-name">TabAgent-Lite</div>
+            <div class="brand-tag">Win7 Chrome 109 · MV3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Settings Section -->
+        <section id="settings-section" class="panel-card">
+          <div class="panel-title" data-i18n="sidebar_settings_title">Settings</div>
+
+          <div class="field">
+            <label for="language-select" data-i18n="field_language">Language</label>
+            <select id="language-select">
+              <option value="auto" data-i18n="lang_opt_auto">Auto (Follow Browser)</option>
+              <option value="en" data-i18n="lang_opt_en">English</option>
+              <option value="zh" data-i18n="lang_opt_zh">中文 (Chinese)</option>
+            </select>
+            <span id="language-hint" class="field-hint" data-i18n="lang_hint">Defaults to Chinese for zh/zh-TW browsers and English for others.</span>
+          </div>
+
+          <div class="field">
+            <label for="preset-select" data-i18n="field_preset">Quick Preset</label>
+            <select id="preset-select">
+              <option value="" data-i18n="preset_placeholder">-- Select preset or custom --</option>
+              <option value="deepseek" data-i18n="preset_deepseek">DeepSeek (deepseek-chat)</option>
+              <option value="openai" data-i18n="preset_openai">OpenAI (gpt-4o-mini)</option>
+              <option value="ollama" data-i18n="preset_ollama">Ollama Local (http://localhost:11434)</option>
+              <option value="qwen" data-i18n="preset_qwen">Qwen DashScope (qwen-plus)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="api-url" data-i18n="field_api_url">API URL</label>
+            <input id="api-url" type="url" spellcheck="false" data-i18n-placeholder="api_url_placeholder" placeholder="https://api.openai.com/v1/chat/completions">
+            <span class="field-hint" data-i18n="api_url_hint">Supports Base URL or full /chat/completions endpoint</span>
+          </div>
+
+          <div class="field">
+            <label for="api-key" data-i18n="field_api_key">API Key</label>
+            <div class="input-with-btn">
+              <input id="api-key" type="password" spellcheck="false" autocomplete="off" data-i18n-placeholder="api_key_placeholder" placeholder="sk-... (optional for local Ollama)">
+              <button id="btn-toggle-key" type="button" class="btn-icon-inline" data-i18n-title="btn_toggle_key_title" title="Show/Hide API Key">Show</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="model-name" data-i18n="field_model">Model Name</label>
+            <input id="model-name" type="text" spellcheck="false" data-i18n-placeholder="model_placeholder" placeholder="gpt-4o-mini">
+          </div>
+
+          <div class="field">
+            <label for="max-steps" data-i18n="field_max_steps">Max Steps per Turn</label>
+            <input id="max-steps" type="number" min="0" value="50" data-i18n-placeholder="max_steps_placeholder" placeholder="Default 50 (>50 or 0 = unlimited)">
+            <span id="max-steps-hint" class="field-hint">Active: up to 50 steps</span>
+          </div>
+
+          <button id="btn-save-config" type="button" class="btn-save" data-i18n="btn_save_config">Save Settings</button>
+          <div id="config-feedback" class="feedback" hidden></div>
+        </section>
+
+        <!-- Target Tab Binding Section -->
+        <section class="panel-card">
+          <div class="panel-title-row">
+            <span class="panel-title" data-i18n="sidebar_target_title">Target Webpage Tab</span>
+            <button id="btn-refresh-tabs" type="button" class="btn-mini" data-i18n="btn_refresh">Refresh</button>
+          </div>
+
+          <div class="field">
+            <select id="target-tab-select">
+              <option value="" data-i18n="target_auto_option">Auto-select most recent webpage</option>
+            </select>
+            <span class="field-hint" data-i18n="target_tab_hint">AI tools (read, click, input, navigate) operate on this tab</span>
+          </div>
+
+          <button id="btn-focus-target" type="button" class="btn-ghost-full" data-i18n="btn_focus_target">Switch to Target Tab</button>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-clear-chat" type="button" class="btn-danger-ghost" data-i18n="btn_clear_chat">Clear Chat History</button>
+      </div>
+    </aside>
+
+    <!-- Right Main Chat Area -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" type="button" class="btn-toggle-sidebar" data-i18n-title="btn_toggle_sidebar_title" title="Toggle Sidebar">☰</button>
+          <div class="target-pill">
+            <span class="pill-label" data-i18n="topbar_target_label">Target:</span>
+            <span id="topbar-target-title" class="pill-value">Unbound</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="run-status" class="status-pill status-idle">Ready</span>
+        </div>
+      </header>
+
+      <div id="chat-messages" class="chat-messages" role="log">
+        <!-- Welcome screen or message list rendered by chat.js -->
+      </div>
+
+      <div class="composer-wrap">
+        <form id="chat-form" class="composer-box">
+          <textarea
+            id="chat-input"
+            rows="1"
+            data-i18n-placeholder="composer_placeholder"
+            placeholder="Enter an instruction..."
+          ></textarea>
+          <div class="composer-actions">
+            <span class="composer-tip" data-i18n="composer_tip">Enter to send · Shift+Enter for new line</span>
+            <button id="btn-stop" type="button" class="btn-stop" hidden data-i18n="btn_stop">Stop</button>
+            <button id="btn-send" type="submit" class="btn-send" data-i18n="btn_send">Send</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>
