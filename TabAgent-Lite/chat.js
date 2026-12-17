@@ -1,81 +1,50 @@
+/**
+ * TabAgent-Lite Workbench Coordinator (v1.3.0)
+ * Single Source of Truth state store, Port keepalive & module assembly.
+ * Dependencies: protocol.js, i18n.js, storage.js, skills.js, conversations.js, ui/*.js
+ */
 (function () {
   'use strict';
 
+  const { PORT_NAME, MODES, MSG, normalizeMode, parseMaxStepsSetting, createId } = self.TabAgent.Protocol;
   const I18n = self.TabAgentI18n;
-  const CONFIG_KEY = 'tabagent_config';
-  const TARGET_TAB_KEY = 'tabagent_target_tab_id';
-  const HISTORY_KEY = 'tabagent_chat_history';
+  const Storage = self.TabAgent.Storage;
+  const Skills = self.TabAgent.Skills;
+  const Conversations = self.TabAgent.Conversations;
 
-  const PRESETS = {
-    deepseek: {
-      apiUrl: 'https://api.deepseek.com/v1/chat/completions',
-      model: 'deepseek-chat',
-    },
-    openai: {
-      apiUrl: 'https://api.openai.com/v1/chat/completions',
-      model: 'gpt-4o-mini',
-    },
-    ollama: {
-      apiUrl: 'http://localhost:11434/v1/chat/completions',
-      model: 'qwen2.5:7b',
-    },
-    qwen: {
-      apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
-      model: 'qwen-plus',
-    },
+  const state = {
+    langPref: 'auto',
+    lang: I18n.detectBrowserLanguage(),
+    config: null,
+    conversations: [],
+    activeConversationId: null,
+    currentMode: MODES.CONTROL,
+    skills: [],
+    fetchedModels: [],
+    modelsStatus: { state: 'idle' },
+    activeDrawer: null, // null | 'settings' | 'skills'
+    sidebarCollapsed: false,
+    running: null, // null | { runId, conversationId, messageId, phase, step, maxSteps, detail }
   };
 
-  // DOM References
-  const appEl = document.getElementById('app');
-  const settingsSectionEl = document.getElementById('settings-section');
-  const languageSelectEl = document.getElementById('language-select');
-  const presetSelectEl = document.getElementById('preset-select');
-  const apiUrlEl = document.getElementById('api-url');
-  const apiKeyEl = document.getElementById('api-key');
-  const btnToggleKeyEl = document.getElementById('btn-toggle-key');
-  const modelNameEl = document.getElementById('model-name');
-  const maxStepsEl = document.getElementById('max-steps');
-  const maxStepsHintEl = document.getElementById('max-steps-hint');
-  const btnSaveConfigEl = document.getElementById('btn-save-config');
-  const configFeedbackEl = document.getElementById('config-feedback');
-
-  const targetTabSelectEl = document.getElementById('target-tab-select');
-  const btnRefreshTabsEl = document.getElementById('btn-refresh-tabs');
-  const btnFocusTargetEl = document.getElementById('btn-focus-target');
-  const topbarTargetTitleEl = document.getElementById('topbar-target-title');
-  const btnClearChatEl = document.getElementById('btn-clear-chat');
-  const btnToggleSidebarEl = document.getElementById('btn-toggle-sidebar');
-
-  const runStatusEl = document.getElementById('run-status');
-  const chatMessagesEl = document.getElementById('chat-messages');
-  const chatFormEl = document.getElementById('chat-form');
-  const chatInputEl = document.getElementById('chat-input');
-  const btnSendEl = document.getElementById('btn-send');
-  const btnStopEl = document.getElementById('btn-stop');
-
-  // Local State
   let port = null;
   let heartbeatTimer = null;
-  let currentRunId = null;
-  let activeTurnUi = null;
-  let chatHistory = [];
-  let selectedTargetTabId = null;
-  let currentLangPref = 'auto';
-  let currentLang = I18n.detectBrowserLanguage();
-  let lastRunStatusMsg = null;
+  let modelFetchSeq = 0;
+  let lastAutoFetchSignature = '';
+
+  const backdropEl = document.getElementById('drawer-backdrop');
 
   function tr(key, vars) {
-    return I18n.t(currentLang, key, vars);
+    return I18n.t(state.lang, key, vars);
   }
 
-  // ── i18n Rendering ────────────────────────────────────────────────────────
-  function applyUiLanguage(lang, pref) {
-    currentLang = lang === 'zh' ? 'zh' : 'en';
-    if (pref !== undefined) {
-      currentLangPref = I18n.normalizePreference(pref);
-    }
+  function getActiveConversation() {
+    return state.conversations.find((c) => c.id === state.activeConversationId) || null;
+  }
 
-    document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  // ── Static DOM i18n Synchronization ─────────────────────────────────────────
+  function applyStaticI18n() {
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
     document.title = tr('chat_page_title');
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -83,719 +52,542 @@
       if (!key) return;
       if (key === 'lang_opt_auto') {
         const detected = I18n.detectBrowserLanguage();
-        const detectedLabel = tr(detected === 'zh' ? 'lang_name_zh' : 'lang_name_en');
-        el.textContent = tr('lang_opt_auto', { detected: detectedLabel });
+        el.textContent = tr('lang_opt_auto', { detected: tr(detected === 'zh' ? 'lang_name_zh' : 'lang_name_en') });
       } else {
         el.textContent = tr(key);
       }
     });
-
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
       const key = el.getAttribute('data-i18n-placeholder');
       if (key) el.setAttribute('placeholder', tr(key));
     });
-
     document.querySelectorAll('[data-i18n-title]').forEach((el) => {
       const key = el.getAttribute('data-i18n-title');
       if (key) el.setAttribute('title', tr(key));
     });
-
-    if (languageSelectEl) {
-      languageSelectEl.value = currentLangPref;
-    }
-
-    btnToggleKeyEl.textContent = apiKeyEl.type === 'password' ? tr('btn_show') : tr('btn_hide');
-    updateMaxStepsHint();
-
-    if (!currentRunId) {
-      runStatusEl.textContent = tr('status_ready');
-    } else if (lastRunStatusMsg) {
-      renderRunStatus(lastRunStatusMsg);
-    }
-
-    if (!currentRunId) {
-      renderAllHistory();
-    }
-    void refreshTargetTabs();
   }
 
-  // ── Port Communication & Keepalive (Win7 Chrome 109 MV3 SW) ───────────────
+  // ── UI Controllers ──────────────────────────────────────────────────────────
+  const sidebarUi = self.TabAgent.UiSidebar.create({
+    onNewChat: handleNewChat,
+    onSelectConversation: handleSelectConversation,
+    onDeleteConversation: handleDeleteConversation,
+    onOpenDrawer: handleOpenDrawer,
+    onToggleSidebar: () => {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      renderAll();
+    },
+  });
+
+  const messagesUi = self.TabAgent.UiMessages.create({
+    onOpenSettings: () => handleOpenDrawer('settings'),
+    onPickWelcomePrompt: (prompt) => composerUi.setInputValue(prompt),
+  });
+
+  const composerUi = self.TabAgent.UiComposer.create({
+    onChangeMode: handleChangeMode,
+    onSubmit: handleSubmitPrompt,
+    onStop: handleStopRun,
+  });
+
+  const settingsUi = self.TabAgent.UiSettings.create({
+    onClose: closeDrawers,
+    onLanguageChange: handleLanguageChange,
+    onFetchModels: handleFetchModels,
+    onSaveConfig: handleSaveConfig,
+  });
+
+  const skillsUi = self.TabAgent.UiSkillsDrawer.create({
+    onClose: closeDrawers,
+    onSaveSkill: handleSaveSkill,
+    onToggleSkill: handleToggleSkill,
+    onDeleteSkill: handleDeleteSkill,
+    onExportSkills: handleExportSkills,
+    onImportSkillsText: handleImportSkillsText,
+  });
+
+  function renderAll(msgOpts) {
+    backdropEl.hidden = !state.activeDrawer;
+    sidebarUi.render(state);
+    messagesUi.render(state, msgOpts);
+    composerUi.render(state);
+    settingsUi.render(state);
+    skillsUi.render(state);
+  }
+
+  function handleOpenDrawer(name) {
+    state.activeDrawer = state.activeDrawer === name ? null : name;
+    renderAll();
+  }
+
+  function closeDrawers() {
+    if (!state.activeDrawer) return;
+    state.activeDrawer = null;
+    skillsUi.closeForm();
+    renderAll();
+  }
+
+  backdropEl.addEventListener('click', closeDrawers);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.activeDrawer) {
+      closeDrawers();
+    }
+  });
+
+  // ── Port Connection & 20s Keepalive ─────────────────────────────────────────
   function ensurePort() {
     if (port) return port;
-    port = chrome.runtime.connect({ name: 'tabagent-chat' });
-
-    port.onMessage.addListener((msg) => {
-      handleBackgroundEvent(msg);
-    });
-
+    port = chrome.runtime.connect({ name: PORT_NAME });
+    port.onMessage.addListener(handlePortEvent);
     port.onDisconnect.addListener(() => {
       port = null;
       if (heartbeatTimer) {
         clearInterval(heartbeatTimer);
         heartbeatTimer = null;
       }
-      if (currentRunId) {
-        setRunningState(false);
-        finalizeActiveTurnWithError(tr('msg_sw_disconnected'));
+      if (state.running) {
+        finalizeRunWithError(tr('msg_sw_disconnected'));
       }
     });
 
     heartbeatTimer = setInterval(() => {
-      if (port) {
-        try {
-          port.postMessage({ type: 'PING' });
-        } catch (_) {}
+      if (!port) return;
+      try {
+        port.postMessage({ type: MSG.PING });
+      } catch (err) {
+        console.warn('[TabAgent-Lite chat] Heartbeat ping failed:', err.message);
       }
     }, 20000);
-
     return port;
   }
 
-  // ── Config Load & Save ────────────────────────────────────────────────────
-  function parseMaxStepsSetting(rawValue) {
-    const trimmed = String(rawValue ?? '').trim();
-    if (!trimmed) return { stored: 50, unlimited: false, effective: 50 };
-    const n = Math.floor(Number(trimmed));
-    if (!Number.isFinite(n) || n < 0) return { stored: 50, unlimited: false, effective: 50 };
-    if (n === 0 || n > 50) return { stored: n, unlimited: true, effective: Infinity };
-    return { stored: n, unlimited: false, effective: n };
+  // ── Conversation Actions ────────────────────────────────────────────────────
+  function persistConversationsSafely() {
+    Conversations.persistAll(state.conversations, state.activeConversationId).catch((err) => {
+      console.error('[TabAgent-Lite chat] Persist conversations failed:', err);
+    });
   }
 
-  function updateMaxStepsHint() {
-    if (!maxStepsHintEl) return;
-    const parsed = parseMaxStepsSetting(maxStepsEl.value);
-    maxStepsHintEl.textContent = parsed.unlimited
-      ? tr('max_steps_hint_unlimited')
-      : tr('max_steps_hint_limited', { n: parsed.effective });
+  function ensureActiveConversation() {
+    let conv = getActiveConversation();
+    if (conv) return conv;
+    conv = Conversations.createConversation(state.currentMode);
+    state.conversations.unshift(conv);
+    state.activeConversationId = conv.id;
+    return conv;
   }
 
-  async function loadConfig() {
-    const res = await chrome.storage.local.get([CONFIG_KEY]);
-    const cfg = res[CONFIG_KEY] || {};
-    const defaultPreset = currentLang === 'zh' ? PRESETS.deepseek : PRESETS.openai;
-    apiUrlEl.value = cfg.apiUrl || defaultPreset.apiUrl;
-    apiKeyEl.value = cfg.apiKey || '';
-    modelNameEl.value = cfg.model || defaultPreset.model;
-    maxStepsEl.value = cfg.maxSteps != null ? String(cfg.maxSteps) : '50';
-    updateMaxStepsHint();
+  function handleNewChat() {
+    const active = getActiveConversation();
+    if (active && active.messages.length === 0) {
+      renderAll();
+      return;
+    }
+    const fresh = Conversations.createConversation(state.currentMode);
+    state.conversations.unshift(fresh);
+    state.activeConversationId = fresh.id;
+    persistConversationsSafely();
+    renderAll({ scrollToBottom: true });
   }
 
-  async function saveConfig() {
-    const apiUrl = apiUrlEl.value.trim();
-    const apiKey = apiKeyEl.value.trim();
-    const model = modelNameEl.value.trim();
-    const parsedSteps = parseMaxStepsSetting(maxStepsEl.value);
+  function handleSelectConversation(convId) {
+    const target = state.conversations.find((c) => c.id === convId);
+    if (!target) return;
+    state.activeConversationId = target.id;
+    state.currentMode = normalizeMode(target.mode);
+    persistConversationsSafely();
+    renderAll({ scrollToBottom: true });
+  }
 
+  function handleDeleteConversation(convId) {
+    if (state.running && state.running.conversationId === convId) return;
+    state.conversations = state.conversations.filter((c) => c.id !== convId);
+    if (state.activeConversationId === convId) {
+      if (state.conversations.length > 0) {
+        state.activeConversationId = state.conversations[0].id;
+        state.currentMode = normalizeMode(state.conversations[0].mode);
+      } else {
+        const fresh = Conversations.createConversation(state.currentMode);
+        state.conversations = [fresh];
+        state.activeConversationId = fresh.id;
+      }
+    }
+    persistConversationsSafely();
+    renderAll();
+  }
+
+  async function handleChangeMode(nextMode) {
+    if (state.running) return;
+    const normalized = normalizeMode(nextMode);
+    state.currentMode = normalized;
+    const active = getActiveConversation();
+    if (active) {
+      active.mode = normalized;
+      persistConversationsSafely();
+    }
+    try {
+      await Storage.saveLastMode(normalized);
+    } catch (err) {
+      console.warn('[TabAgent-Lite chat] Failed to save last mode:', err.message);
+    }
+    renderAll();
+  }
+
+  // ── Settings & Model Discovery Actions ──────────────────────────────────────
+  async function handleLanguageChange(pref) {
+    try {
+      const normalized = await Storage.saveLanguagePref(pref);
+      state.langPref = normalized;
+      state.lang = I18n.resolveLanguage(normalized);
+      if (state.config) state.config.language = normalized;
+      applyStaticI18n();
+      renderAll();
+
+      const detectedLabel = tr(I18n.detectBrowserLanguage() === 'zh' ? 'lang_name_zh' : 'lang_name_en');
+      const label = normalized === 'auto'
+        ? tr('lang_opt_auto', { detected: detectedLabel })
+        : tr(state.lang === 'zh' ? 'lang_name_zh' : 'lang_name_en');
+      settingsUi.showFeedback(tr('lang_saved_toast', { label }), true);
+    } catch (err) {
+      settingsUi.showFeedback(err.message || tr('msg_unknown_error'), false);
+    }
+  }
+
+  async function handleFetchModels({ apiUrl, apiKey, trigger }) {
     if (!apiUrl) {
-      showConfigFeedback(tr('err_empty_api_url'), false);
+      if (trigger === 'manual') {
+        state.modelsStatus = { state: 'error', message: tr('models_status_need_url') };
+        settingsUi.render(state);
+      }
+      return;
+    }
+
+    const signature = `${apiUrl}||${apiKey}`;
+    if (trigger === 'blur' && signature === lastAutoFetchSignature) return;
+    lastAutoFetchSignature = signature;
+
+    const seq = ++modelFetchSeq;
+    state.modelsStatus = { state: 'loading' };
+    settingsUi.render(state);
+
+    try {
+      const res = await chrome.runtime.sendMessage({
+        type: MSG.FETCH_MODELS,
+        apiUrl,
+        apiKey,
+        lang: state.lang,
+      });
+      if (seq !== modelFetchSeq) return;
+
+      if (res && res.ok && Array.isArray(res.models) && res.models.length > 0) {
+        state.fetchedModels = res.models;
+        state.modelsStatus = { state: 'ok', count: res.models.length, source: res.source };
+        settingsUi.render(state);
+        settingsUi.setModelIfEmpty(res.models[0]);
+      } else {
+        const errText = (res && res.error) || tr('bg_models_fetch_failed');
+        state.fetchedModels = [];
+        state.modelsStatus = { state: 'error', message: tr('models_status_fallback', { error: errText }) };
+        settingsUi.render(state);
+      }
+    } catch (err) {
+      if (seq !== modelFetchSeq) return;
+      state.fetchedModels = [];
+      state.modelsStatus = {
+        state: 'error',
+        message: tr('models_status_fallback', { error: err && err.message ? err.message : tr('msg_unknown_error') }),
+      };
+      settingsUi.render(state);
+    }
+  }
+
+  async function handleSaveConfig({ apiUrl, apiKey, model, maxSteps }) {
+    if (!apiUrl) {
+      settingsUi.showFeedback(tr('err_empty_api_url'), false);
       return;
     }
     if (!model) {
-      showConfigFeedback(tr('err_empty_model'), false);
+      settingsUi.showFeedback(tr('err_empty_model'), false);
       return;
     }
-
-    await chrome.storage.local.set({
-      [CONFIG_KEY]: { apiUrl, apiKey, model, maxSteps: parsedSteps.stored, language: currentLangPref },
-    });
-    maxStepsEl.value = String(parsedSteps.stored);
-    updateMaxStepsHint();
-    const stepText = parsedSteps.unlimited
-      ? tr('steps_unlimited_label')
-      : tr('steps_count_label', { n: parsedSteps.effective });
-    showConfigFeedback(tr('feedback_saved', { steps: stepText }), true);
-  }
-
-  function showConfigFeedback(text, ok) {
-    configFeedbackEl.textContent = text;
-    configFeedbackEl.className = `feedback ${ok ? 'ok' : 'err'}`;
-    configFeedbackEl.hidden = false;
-    setTimeout(() => {
-      configFeedbackEl.hidden = true;
-    }, 3000);
-  }
-
-  // ── Target Tab Selection ──────────────────────────────────────────────────
-  function isControllableUrl(url) {
-    return typeof url === 'string' && /^(https?|file):/i.test(url);
-  }
-
-  async function refreshTargetTabs(preferredTabId) {
-    const [stored, tabs] = await Promise.all([
-      chrome.storage.local.get([TARGET_TAB_KEY]),
-      chrome.tabs.query({}),
-    ]);
-
-    const webTabs = tabs.filter((t) => isControllableUrl(t.url));
-    const candidateId = preferredTabId !== undefined ? preferredTabId : (selectedTargetTabId ?? stored[TARGET_TAB_KEY]);
-
-    targetTabSelectEl.innerHTML = '';
-    const autoOpt = document.createElement('option');
-    autoOpt.value = '';
-    autoOpt.textContent = tr('target_auto_option');
-    targetTabSelectEl.appendChild(autoOpt);
-
-    let matchedTab = null;
-    for (const tab of webTabs) {
-      const opt = document.createElement('option');
-      opt.value = String(tab.id);
-      const shortTitle = (tab.title || tab.url || tr('untitled_tab')).slice(0, 36);
-      opt.textContent = `[Tab ${tab.id}] ${shortTitle}`;
-      targetTabSelectEl.appendChild(opt);
-      if (candidateId != null && tab.id === Number(candidateId)) {
-        matchedTab = tab;
-      }
-    }
-
-    if (matchedTab) {
-      selectedTargetTabId = matchedTab.id;
-      targetTabSelectEl.value = String(matchedTab.id);
-      topbarTargetTitleEl.textContent = matchedTab.title || matchedTab.url;
-      topbarTargetTitleEl.title = matchedTab.url || '';
-    } else {
-      selectedTargetTabId = null;
-      targetTabSelectEl.value = '';
-      if (webTabs.length > 0) {
-        const fallback = webTabs[0];
-        topbarTargetTitleEl.textContent = tr('topbar_target_auto', { title: fallback.title || fallback.url });
-        topbarTargetTitleEl.title = fallback.url || '';
-      } else {
-        topbarTargetTitleEl.textContent = tr('topbar_target_empty');
-        topbarTargetTitleEl.title = '';
-      }
-    }
-  }
-
-  async function setTargetTab(tabId) {
-    selectedTargetTabId = tabId ? Number(tabId) : null;
-    await chrome.storage.local.set({ [TARGET_TAB_KEY]: selectedTargetTabId });
-    await chrome.runtime.sendMessage({ type: 'SET_TARGET_TAB', tabId: selectedTargetTabId }).catch(() => {});
-    await refreshTargetTabs(selectedTargetTabId);
-  }
-
-  // ── Safe Markdown Rendering ───────────────────────────────────────────────
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function renderSafeMarkdown(text) {
-    const raw = String(text || '');
-    const codeBlocks = [];
-    let replaced = raw.replace(/```([\s\S]*?)```/g, (_m, code) => {
-      const idx = codeBlocks.length;
-      codeBlocks.push(`<pre><code>${escapeHtml(code.replace(/^\w*\n/, ''))}</code></pre>`);
-      return `__CODE_BLOCK_${idx}__`;
-    });
-
-    replaced = escapeHtml(replaced);
-    replaced = replaced.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-    replaced = replaced.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-
-    const lines = replaced.split(/\r?\n/);
-    const htmlParts = [];
-    let inList = false;
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (/^[-*]\s+/.test(trimmed)) {
-        if (!inList) {
-          htmlParts.push('<ul>');
-          inList = true;
-        }
-        htmlParts.push(`<li>${trimmed.replace(/^[-*]\s+/, '')}</li>`);
-      } else {
-        if (inList) {
-          htmlParts.push('</ul>');
-          inList = false;
-        }
-        if (/^__CODE_BLOCK_\d+__$/.test(trimmed)) {
-          htmlParts.push(trimmed);
-        } else if (trimmed) {
-          htmlParts.push(`<p>${line}</p>`);
-        }
-      }
-    }
-    if (inList) htmlParts.push('</ul>');
-
-    let finalHtml = htmlParts.join('');
-    codeBlocks.forEach((block, idx) => {
-      finalHtml = finalHtml.replace(`__CODE_BLOCK_${idx}__`, () => block);
-    });
-    return finalHtml || `<p>${escapeHtml(raw)}</p>`;
-  }
-
-  // ── Messages & Tool Steps Rendering ───────────────────────────────────────
-  function renderWelcome() {
-    chatMessagesEl.innerHTML = `
-      <div class="welcome-box">
-        <img src="icons/icon128.png" alt="TabAgent-Lite" class="welcome-logo">
-        <h2>${escapeHtml(tr('welcome_title'))}</h2>
-        <p>${escapeHtml(tr('welcome_desc'))}</p>
-        <div class="prompt-chips">
-          <button type="button" class="prompt-chip" data-prompt="${escapeHtml(tr('chip1_prompt'))}">${escapeHtml(tr('chip1_label'))}</button>
-          <button type="button" class="prompt-chip" data-prompt="${escapeHtml(tr('chip2_prompt'))}">${escapeHtml(tr('chip2_label'))}</button>
-          <button type="button" class="prompt-chip" data-prompt="${escapeHtml(tr('chip3_prompt'))}">${escapeHtml(tr('chip3_label'))}</button>
-        </div>
-      </div>
-    `;
-    const chips = chatMessagesEl.querySelectorAll('.prompt-chip');
-    chips.forEach((chip) => {
-      chip.addEventListener('click', () => {
-        chatInputEl.value = chip.getAttribute('data-prompt') || '';
-        autoResizeInput();
-        chatInputEl.focus();
-      });
-    });
-  }
-
-  function clearWelcomeIfNeeded() {
-    const welcome = chatMessagesEl.querySelector('.welcome-box');
-    if (welcome) welcome.remove();
-  }
-
-  function appendUserMessage(text) {
-    clearWelcomeIfNeeded();
-    const row = document.createElement('div');
-    row.className = 'msg-row user';
-    const bubble = document.createElement('div');
-    bubble.className = 'msg-bubble';
-    bubble.textContent = text;
-    row.appendChild(bubble);
-    chatMessagesEl.appendChild(row);
-    scrollToBottom();
-  }
-
-  function createAssistantTurnElement(initialSteps, replyContent, isError) {
-    clearWelcomeIfNeeded();
-    const row = document.createElement('div');
-    row.className = 'msg-row assistant';
-
-    const stepsContainer = document.createElement('div');
-    stepsContainer.className = 'steps-container';
-    row.appendChild(stepsContainer);
-
-    const stepCards = new Map();
-
-    function upsertStep(stepData) {
-      const key = stepData.toolCallId || String(stepData.step);
-      let card = stepCards.get(key);
-      if (!card) {
-        card = document.createElement('div');
-        card.className = 'step-card';
-        card.innerHTML = `
-          <div class="step-head">
-            <div class="step-title">
-              <span class="step-tool"></span>
-              <span class="step-args-preview"></span>
-            </div>
-            <span class="step-badge step-badge-running">${escapeHtml(tr('step_running'))}</span>
-          </div>
-          <div class="step-detail" hidden></div>
-        `;
-        const head = card.querySelector('.step-head');
-        const detail = card.querySelector('.step-detail');
-        head.addEventListener('click', () => {
-          detail.hidden = !detail.hidden;
-        });
-        stepsContainer.appendChild(card);
-        stepCards.set(key, card);
-      }
-
-      const toolEl = card.querySelector('.step-tool');
-      const argsPreviewEl = card.querySelector('.step-args-preview');
-      const badgeEl = card.querySelector('.step-badge');
-      const detailEl = card.querySelector('.step-detail');
-
-      toolEl.textContent = stepData.name || 'tool';
-      const argsStr = stepData.args ? JSON.stringify(stepData.args) : '{}';
-      argsPreviewEl.textContent = argsStr;
-
-      if (stepData.status === 'running') {
-        card.className = 'step-card';
-        badgeEl.className = 'step-badge step-badge-running';
-        badgeEl.textContent = tr('step_running');
-        detailEl.textContent = `${tr('step_args')}\n${JSON.stringify(stepData.args || {}, null, 2)}`;
-      } else if (stepData.ok) {
-        card.className = 'step-card step-ok';
-        badgeEl.className = 'step-badge step-badge-ok';
-        badgeEl.textContent = tr('step_done', { ms: stepData.durationMs ?? 0 });
-        detailEl.textContent = `${tr('step_args')}\n${JSON.stringify(stepData.args || {}, null, 2)}\n\n${tr('step_result')}\n${JSON.stringify(stepData.result || {}, null, 2)}`;
-      } else {
-        card.className = 'step-card step-err';
-        badgeEl.className = 'step-badge step-badge-err';
-        badgeEl.textContent = tr('step_failed');
-        detailEl.textContent = `${tr('step_args')}\n${JSON.stringify(stepData.args || {}, null, 2)}\n\n${tr('step_error')}\n${JSON.stringify(stepData.result || {}, null, 2)}`;
-      }
-      scrollToBottom();
-    }
-
-    if (Array.isArray(initialSteps)) {
-      for (const s of initialSteps) upsertStep(s);
-    }
-
-    const bubble = document.createElement('div');
-    bubble.className = isError ? 'msg-bubble msg-error' : 'msg-bubble';
-    if (replyContent) {
-      bubble.innerHTML = isError ? escapeHtml(replyContent) : renderSafeMarkdown(replyContent);
-    } else {
-      bubble.textContent = tr('bubble_thinking');
-    }
-    row.appendChild(bubble);
-    chatMessagesEl.appendChild(row);
-    scrollToBottom();
-
-    return { row, stepsContainer, bubble, upsertStep };
-  }
-
-  function renderAllHistory() {
-    chatMessagesEl.innerHTML = '';
-    if (!chatHistory.length) {
-      renderWelcome();
-      return;
-    }
-    for (const item of chatHistory) {
-      if (item.role === 'user') {
-        appendUserMessage(item.content);
-      } else {
-        createAssistantTurnElement(item.steps || [], item.content, Boolean(item.isError));
-      }
-    }
-  }
-
-  async function saveHistory() {
-    const trimmed = chatHistory.slice(-40);
-    await chrome.storage.local.set({ [HISTORY_KEY]: trimmed });
-  }
-
-  function scrollToBottom() {
-    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-  }
-
-  function setRunningState(running, statusText) {
-    if (running) {
-      btnSendEl.disabled = true;
-      btnStopEl.hidden = false;
-      runStatusEl.className = 'status-pill status-busy';
-      runStatusEl.textContent = statusText || tr('status_running');
-    } else {
-      currentRunId = null;
-      lastRunStatusMsg = null;
-      btnSendEl.disabled = false;
-      btnStopEl.hidden = true;
-      runStatusEl.className = 'status-pill status-idle';
-      runStatusEl.textContent = tr('status_ready');
-    }
-  }
-
-  function renderRunStatus(msg) {
-    lastRunStatusMsg = msg;
-    if (msg.phase === 'thinking') {
-      runStatusEl.textContent = msg.maxSteps
-        ? tr('status_thinking_limited', { step: msg.step, maxSteps: msg.maxSteps })
-        : tr('status_thinking_unlimited', { step: msg.step });
-    } else if (msg.phase === 'executing_tool') {
-      runStatusEl.textContent = tr('status_executing_tool', { tool: msg.detail || '' });
-    }
-  }
-
-  function finalizeActiveTurnWithError(errText) {
-    if (!activeTurnUi) return;
-    activeTurnUi.bubble.className = 'msg-bubble msg-error';
-    activeTurnUi.bubble.textContent = errText;
-    chatHistory.push({
-      role: 'assistant',
-      content: errText,
-      steps: activeTurnUi.steps || [],
-      isError: true,
-    });
-    activeTurnUi = null;
-    void saveHistory();
-  }
-
-  // ── Handle Events from background.js ──────────────────────────────────────
-  function handleBackgroundEvent(msg) {
-    if (!msg || !msg.type) return;
-    if (msg.type === 'PONG') return;
-    if (msg.runId && msg.runId !== currentRunId) return;
-
-    switch (msg.type) {
-      case 'RUN_STATUS': {
-        renderRunStatus(msg);
-        break;
-      }
-      case 'TOOL_CALL_START': {
-        if (!activeTurnUi) break;
-        const stepObj = {
-          step: msg.step,
-          toolCallId: msg.toolCallId,
-          name: msg.name,
-          args: msg.args,
-          status: 'running',
-        };
-        activeTurnUi.steps.push(stepObj);
-        activeTurnUi.upsertStep(stepObj);
-        activeTurnUi.bubble.textContent = tr('bubble_executing', { name: msg.name });
-        break;
-      }
-      case 'TOOL_CALL_RESULT': {
-        if (!activeTurnUi) break;
-        const found = activeTurnUi.steps.find(
-          (s) => (msg.toolCallId && s.toolCallId === msg.toolCallId) || s.step === msg.step
-        );
-        const updated = found || {
-          step: msg.step,
-          toolCallId: msg.toolCallId,
-          name: msg.name,
-          args: msg.args,
-        };
-        updated.status = msg.ok ? 'ok' : 'error';
-        updated.ok = Boolean(msg.ok);
-        updated.result = msg.result;
-        updated.durationMs = msg.durationMs;
-        if (!found) activeTurnUi.steps.push(updated);
-        activeTurnUi.upsertStep(updated);
-        if (msg.targetTabId != null) {
-          void refreshTargetTabs(msg.targetTabId);
-        }
-        break;
-      }
-      case 'RUN_COMPLETE': {
-        if (activeTurnUi) {
-          const finalText = msg.content || tr('bubble_done_fallback');
-          activeTurnUi.bubble.className = 'msg-bubble';
-          activeTurnUi.bubble.innerHTML = renderSafeMarkdown(finalText);
-          chatHistory.push({
-            role: 'assistant',
-            content: finalText,
-            steps: activeTurnUi.steps,
-            isError: false,
-          });
-          activeTurnUi = null;
-          void saveHistory();
-        }
-        if (msg.targetTabId != null) {
-          void refreshTargetTabs(msg.targetTabId);
-        }
-        setRunningState(false);
-        scrollToBottom();
-        break;
-      }
-      case 'RUN_ERROR': {
-        setRunningState(false);
-        finalizeActiveTurnWithError(
-          tr('msg_run_error', { error: msg.error || tr('msg_unknown_error') })
-        );
-        break;
-      }
-      case 'RUN_ABORTED': {
-        setRunningState(false);
-        finalizeActiveTurnWithError(tr('msg_run_aborted'));
-        break;
-      }
-      default:
-        break;
-    }
-  }
-
-  // ── Submit User Prompt ────────────────────────────────────────────────────
-  async function submitUserPrompt() {
-    if (currentRunId) return;
-    const prompt = chatInputEl.value.trim();
-    if (!prompt) return;
-
-    const cfgRes = await chrome.storage.local.get([CONFIG_KEY]);
-    const cfg = cfgRes[CONFIG_KEY] || {};
-    if (!cfg.apiUrl || !cfg.model) {
-      highlightSettingsPanel();
-      showConfigFeedback(tr('msg_save_required'), false);
-      return;
-    }
-
-    const contextMessages = chatHistory
-      .filter((m) => !m.isError && (m.role === 'user' || m.role === 'assistant'))
-      .slice(-12)
-      .map((m) => ({ role: m.role, content: m.content }));
-
-    chatInputEl.value = '';
-    autoResizeInput();
-
-    appendUserMessage(prompt);
-    chatHistory.push({ role: 'user', content: prompt });
-    void saveHistory();
-
-    const turnUi = createAssistantTurnElement([], '', false);
-    turnUi.steps = [];
-    activeTurnUi = turnUi;
-
-    currentRunId = crypto.randomUUID ? crypto.randomUUID() : `run_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-    setRunningState(true, tr('status_connecting'));
 
     try {
-      const p = ensurePort();
-      p.postMessage({
-        type: 'START_CHAT',
-        runId: currentRunId,
+      const parsed = parseMaxStepsSetting(maxSteps);
+      state.config = await Storage.saveConfig({
+        apiUrl,
+        apiKey,
+        model,
+        maxSteps: parsed.stored,
+        language: state.langPref,
+        cachedModels: state.fetchedModels,
+      });
+      const stepLabel = parsed.unlimited
+        ? tr('steps_unlimited_label')
+        : tr('steps_count_label', { n: parsed.effective });
+      settingsUi.showFeedback(tr('feedback_saved', { steps: stepLabel }), true);
+      renderAll();
+      setTimeout(() => {
+        if (state.activeDrawer === 'settings') closeDrawers();
+      }, 480);
+    } catch (err) {
+      settingsUi.showFeedback(err.message || tr('msg_unknown_error'), false);
+    }
+  }
+
+  // ── Skills Actions ──────────────────────────────────────────────────────────
+  async function handleSaveSkill(draft, editingId) {
+    try {
+      const res = await Skills.upsertSkill(state.skills, draft, editingId, state.lang);
+      if (!res.ok) {
+        skillsUi.showFeedback(res.error, false);
+        return;
+      }
+      state.skills = res.skills;
+      skillsUi.closeForm();
+      skillsUi.showFeedback(tr('skill_saved_toast', { name: res.saved.name }), true);
+      renderAll();
+    } catch (err) {
+      skillsUi.showFeedback(err.message || tr('msg_unknown_error'), false);
+    }
+  }
+
+  async function handleToggleSkill(skillId) {
+    try {
+      state.skills = await Skills.toggleSkill(state.skills, skillId);
+      renderAll();
+    } catch (err) {
+      skillsUi.showFeedback(err.message || tr('msg_unknown_error'), false);
+    }
+  }
+
+  async function handleDeleteSkill(skillId) {
+    try {
+      const target = state.skills.find((s) => s.id === skillId);
+      state.skills = await Skills.deleteSkill(state.skills, skillId);
+      if (target) skillsUi.showFeedback(tr('skill_deleted_toast', { name: target.name }), true);
+      renderAll();
+    } catch (err) {
+      skillsUi.showFeedback(err.message || tr('msg_unknown_error'), false);
+    }
+  }
+
+  function handleExportSkills() {
+    if (!state.skills.length) {
+      skillsUi.showFeedback(tr('skill_export_empty'), false);
+      return;
+    }
+    const json = Skills.exportSkillsToJson(state.skills);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tabagent-skills-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    skillsUi.showFeedback(tr('skill_exported_toast', { n: state.skills.length }), true);
+  }
+
+  async function handleImportSkillsText(rawText) {
+    try {
+      const res = await Skills.importSkillsFromJson(rawText, state.skills, state.lang);
+      if (!res.ok) {
+        skillsUi.showFeedback(res.error, false);
+        return;
+      }
+      state.skills = res.skills;
+      skillsUi.showFeedback(tr('skill_imported_toast', { added: res.added, updated: res.updated }), true);
+      renderAll();
+    } catch (err) {
+      skillsUi.showFeedback(err.message || tr('msg_unknown_error'), false);
+    }
+  }
+
+  // ── Prompt Execution & Background Event Handling ────────────────────────────
+  function findRunningMessage() {
+    if (!state.running) return null;
+    const conv = state.conversations.find((c) => c.id === state.running.conversationId);
+    if (!conv) return null;
+    const msg = conv.messages.find((m) => m.id === state.running.messageId);
+    return msg ? { conv, msg } : null;
+  }
+
+  function finalizeRunWithError(errText) {
+    const found = findRunningMessage();
+    if (found) {
+      found.msg.pending = false;
+      found.msg.isError = true;
+      found.msg.content = errText;
+      found.conv.updatedAt = Date.now();
+    }
+    state.running = null;
+    persistConversationsSafely();
+    renderAll({ scrollToBottom: true });
+  }
+
+  function handleSubmitPrompt(prompt, attachedSkillNames) {
+    if (state.running) return;
+    if (!state.config || !state.config.apiUrl || !state.config.model) {
+      state.activeDrawer = 'settings';
+      renderAll();
+      settingsUi.showFeedback(tr('msg_save_required'), false);
+      return;
+    }
+
+    const conv = ensureActiveConversation();
+    const history = Conversations.buildContextHistory(conv, 12);
+    const mode = state.currentMode;
+
+    Conversations.appendUserMessage(conv, { content: prompt, mode, skillNames: attachedSkillNames });
+    const pendingMsg = Conversations.createPendingAssistantMessage(conv, mode);
+
+    // Move active conversation to top
+    state.conversations = [conv, ...state.conversations.filter((c) => c.id !== conv.id)];
+    composerUi.clearInput();
+
+    const runId = createId('run');
+    state.running = {
+      runId,
+      conversationId: conv.id,
+      messageId: pendingMsg.id,
+      phase: 'connecting',
+      step: 0,
+      maxSteps: null,
+      detail: '',
+    };
+    persistConversationsSafely();
+    renderAll({ scrollToBottom: true });
+
+    try {
+      ensurePort().postMessage({
+        type: MSG.RUN_AGENT,
+        runId,
+        mode,
         prompt,
-        history: contextMessages,
-        targetTabId: selectedTargetTabId,
-        lang: currentLang,
+        history,
+        attachedSkills: attachedSkillNames,
+        lang: state.lang,
       });
     } catch (err) {
-      setRunningState(false);
-      finalizeActiveTurnWithError(tr('msg_send_failed', { error: err.message }));
+      finalizeRunWithError(tr('msg_send_failed', { error: err.message }));
     }
   }
 
-  function highlightSettingsPanel() {
-    appEl.classList.remove('sidebar-collapsed');
-    settingsSectionEl.classList.add('highlight-focus');
-    apiUrlEl.focus();
-    setTimeout(() => {
-      settingsSectionEl.classList.remove('highlight-focus');
-    }, 1800);
-  }
-
-  function autoResizeInput() {
-    chatInputEl.style.height = 'auto';
-    chatInputEl.style.height = `${Math.min(chatInputEl.scrollHeight, 160)}px`;
-  }
-
-  // ── Event Listeners ───────────────────────────────────────────────────────
-  languageSelectEl.addEventListener('change', async () => {
-    const res = await I18n.saveLanguagePreference(languageSelectEl.value);
-    applyUiLanguage(res.lang, res.preference);
-
-    // Sync default preset values only if user hasn't modified custom URL/API key yet
-    const cfgRes = await chrome.storage.local.get([CONFIG_KEY]);
-    const cfg = cfgRes[CONFIG_KEY] || {};
-    if (cfg.apiUrl || cfg.model) {
-      await chrome.storage.local.set({
-        [CONFIG_KEY]: { ...cfg, language: res.preference },
-      });
-    } else {
-      const fallbackPreset = res.lang === 'zh' ? PRESETS.deepseek : PRESETS.openai;
-      apiUrlEl.value = fallbackPreset.apiUrl;
-      modelNameEl.value = fallbackPreset.model;
-    }
-
-    const label = res.preference === 'auto'
-      ? tr('lang_opt_auto', { detected: tr(res.detected === 'zh' ? 'lang_name_zh' : 'lang_name_en') })
-      : tr(res.lang === 'zh' ? 'lang_name_zh' : 'lang_name_en');
-    showConfigFeedback(tr('lang_saved_toast', { label }), true);
-  });
-
-  presetSelectEl.addEventListener('change', () => {
-    const p = PRESETS[presetSelectEl.value];
-    if (!p) return;
-    apiUrlEl.value = p.apiUrl;
-    modelNameEl.value = p.model;
-  });
-
-  btnToggleKeyEl.addEventListener('click', () => {
-    const isPwd = apiKeyEl.type === 'password';
-    apiKeyEl.type = isPwd ? 'text' : 'password';
-    btnToggleKeyEl.textContent = isPwd ? tr('btn_hide') : tr('btn_show');
-  });
-
-  btnSaveConfigEl.addEventListener('click', () => {
-    void saveConfig();
-  });
-
-  maxStepsEl.addEventListener('input', updateMaxStepsHint);
-
-  btnRefreshTabsEl.addEventListener('click', () => {
-    void refreshTargetTabs();
-  });
-
-  targetTabSelectEl.addEventListener('change', () => {
-    const val = targetTabSelectEl.value ? Number(targetTabSelectEl.value) : null;
-    void setTargetTab(val);
-  });
-
-  btnFocusTargetEl.addEventListener('click', async () => {
-    if (selectedTargetTabId == null) return;
+  function handleStopRun() {
+    if (!state.running || !port) return;
     try {
-      const tab = await chrome.tabs.get(selectedTargetTabId);
-      await chrome.windows.update(tab.windowId, { focused: true });
-      await chrome.tabs.update(tab.id, { active: true });
-    } catch (_) {
-      await refreshTargetTabs(null);
+      port.postMessage({ type: MSG.STOP_RUN, runId: state.running.runId });
+    } catch (err) {
+      console.warn('[TabAgent-Lite chat] Stop signal failed:', err.message);
     }
-  });
+  }
 
-  btnClearChatEl.addEventListener('click', async () => {
-    if (currentRunId) return;
-    chatHistory = [];
-    await chrome.storage.local.remove([HISTORY_KEY]);
-    renderWelcome();
-  });
+  function handlePortEvent(msg) {
+    if (!msg || !msg.type || msg.type === MSG.PONG) return;
+    if (!state.running || (msg.runId && msg.runId !== state.running.runId)) return;
 
-  btnToggleSidebarEl.addEventListener('click', () => {
-    appEl.classList.toggle('sidebar-collapsed');
-  });
-
-  chatFormEl.addEventListener('submit', (e) => {
-    e.preventDefault();
-    void submitUserPrompt();
-  });
-
-  chatInputEl.addEventListener('input', autoResizeInput);
-
-  chatInputEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-      e.preventDefault();
-      void submitUserPrompt();
+    if (msg.type === MSG.RUN_STATUS) {
+      state.running = { ...state.running, phase: msg.phase, step: msg.step, maxSteps: msg.maxSteps, detail: msg.detail || '' };
+      messagesUi.render(state);
+      return;
     }
-  });
 
-  btnStopEl.addEventListener('click', () => {
-    if (!currentRunId || !port) return;
-    port.postMessage({ type: 'STOP_CHAT', runId: currentRunId });
-  });
+    const found = findRunningMessage();
+    if (!found) return;
 
+    if (msg.type === MSG.TOOL_CALL_START) {
+      found.msg.steps.push({ step: msg.step, toolCallId: msg.toolCallId, name: msg.name, args: msg.args, status: 'running' });
+      messagesUi.render(state, { scrollToBottom: true });
+      return;
+    }
+
+    if (msg.type === MSG.TOOL_CALL_RESULT) {
+      const existing = found.msg.steps.find(
+        (s) => (msg.toolCallId && s.toolCallId === msg.toolCallId) || s.step === msg.step
+      );
+      const record = existing || { step: msg.step, toolCallId: msg.toolCallId, name: msg.name, args: msg.args };
+      record.status = msg.ok ? 'ok' : 'error';
+      record.ok = Boolean(msg.ok);
+      record.result = msg.result;
+      record.durationMs = msg.durationMs;
+      if (!existing) found.msg.steps.push(record);
+      messagesUi.render(state, { scrollToBottom: true });
+      return;
+    }
+
+    if (msg.type === MSG.RUN_COMPLETE) {
+      found.msg.pending = false;
+      found.msg.isError = false;
+      found.msg.content = msg.content || tr('bubble_done_fallback');
+      found.conv.updatedAt = Date.now();
+      state.running = null;
+      persistConversationsSafely();
+      renderAll({ scrollToBottom: true });
+      return;
+    }
+
+    if (msg.type === MSG.RUN_ERROR) {
+      finalizeRunWithError(tr('msg_run_error', { error: msg.error || tr('msg_unknown_error') }));
+      return;
+    }
+
+    if (msg.type === MSG.RUN_ABORTED) {
+      finalizeRunWithError(tr('msg_run_aborted'));
+    }
+  }
+
+  // ── Runtime Activation Listener (from Popup) ────────────────────────────────
   chrome.runtime.onMessage.addListener((message) => {
-    if (!message || message.type !== 'WORKBENCH_ACTIVATE') return;
-    if (message.targetTabId != null) {
-      void refreshTargetTabs(message.targetTabId);
-    }
-    if (message.focusSettings) {
-      highlightSettingsPanel();
+    if (!message || message.type !== MSG.WORKBENCH_ACTIVATE) return;
+    if (message.view === 'settings' || message.view === 'skills') {
+      state.activeDrawer = message.view;
+      renderAll();
     }
   });
 
-  chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-    if (changeInfo.status === 'complete' || changeInfo.title) {
-      void refreshTargetTabs();
-    }
-  });
-  chrome.tabs.onRemoved.addListener(() => {
-    void refreshTargetTabs();
-  });
-
-  // ── Initialization ────────────────────────────────────────────────────────
+  // ── Bootstrap ───────────────────────────────────────────────────────────────
   async function init() {
-    applyUiLanguage(currentLang, 'auto');
     ensurePort();
+    try {
+      const [langPref, config, skills, lastMode, convState] = await Promise.all([
+        Storage.getLanguagePref(),
+        Storage.getConfig(),
+        Storage.getSkills(),
+        Storage.getLastMode(),
+        Storage.getConversationsState(),
+      ]);
 
-    const langInfo = await I18n.loadLanguagePreference();
-    currentLangPref = langInfo.preference;
-    currentLang = langInfo.lang;
+      state.langPref = langPref;
+      state.lang = I18n.resolveLanguage(langPref);
+      state.config = config;
+      state.fetchedModels = Array.isArray(config.cachedModels) ? config.cachedModels : [];
+      state.skills = skills;
+      state.currentMode = lastMode;
+      state.conversations = convState.conversations;
 
-    await loadConfig();
+      if (state.conversations.length === 0) {
+        const fresh = Conversations.createConversation(lastMode);
+        state.conversations = [fresh];
+        state.activeConversationId = fresh.id;
+      } else {
+        const matched = state.conversations.find((c) => c.id === convState.activeId) || state.conversations[0];
+        state.activeConversationId = matched.id;
+        state.currentMode = normalizeMode(matched.mode);
+      }
 
-    const stored = await chrome.storage.local.get([HISTORY_KEY, TARGET_TAB_KEY]);
-    chatHistory = Array.isArray(stored[HISTORY_KEY]) ? stored[HISTORY_KEY] : [];
+      const view = new URLSearchParams(window.location.search).get('view');
+      if (view === 'settings' || view === 'skills') {
+        state.activeDrawer = view;
+      }
 
-    applyUiLanguage(currentLang, currentLangPref);
-    await refreshTargetTabs(stored[TARGET_TAB_KEY]);
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('view') === 'settings') {
-      highlightSettingsPanel();
+      applyStaticI18n();
+      settingsUi.hydrateForm(state);
+      renderAll({ scrollToBottom: true });
+    } catch (err) {
+      console.error('[TabAgent-Lite chat] Bootstrap failed:', err);
+      applyStaticI18n();
+      renderAll();
     }
   }
 

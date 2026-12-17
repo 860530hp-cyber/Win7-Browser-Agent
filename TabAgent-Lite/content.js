@@ -1,5 +1,5 @@
 /**
- * TabAgent-Lite Content Script (v1.2.0)
+ * TabAgent-Lite Content Script (v1.3.0)
  * Dynamically injected into the main frame and all subframes (including cross-origin iframes)
  * via chrome.scripting.executeScript({ target: { tabId, allFrames: true } }).
  * Windows 7 Chrome 109 compatible: avoids scrollIntoView({ behavior: 'instant' }) and ES2023+ syntax.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  if (window.__tabAgentLite && window.__tabAgentLite.ready && window.__tabAgentLite.version === '1.2.0') {
+  if (window.__tabAgentLite && window.__tabAgentLite.ready && window.__tabAgentLite.version === '1.3.0') {
     return;
   }
 
@@ -1266,7 +1266,7 @@
   // ── Export Injection Dispatcher ───────────────────────────────────────────
   window.__tabAgentLite = {
     ready: true,
-    version: '1.2.0',
+    version: '1.3.0',
     async dispatch(action, payload) {
       const lang = payload && payload.lang === 'zh' ? 'zh' : 'en';
       switch (action) {

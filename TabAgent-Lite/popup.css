@@ -1,3 +1,33 @@
+/* ==========================================================================
+   TabAgent-Lite v1.3.0 — Codex Style Popup (Design Tokens CSS)
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-subtle: #f7f7f8;
+  --bg-hover: #ececef;
+  --border-hairline: #e5e7eb;
+  --border-strong: #d1d5db;
+  --ink-primary: #111827;
+  --ink-secondary: #4b5563;
+  --ink-muted: #6b7280;
+  --ink-faint: #9ca3af;
+  --ink-inverse: #ffffff;
+  --action-primary: #18181b;
+  --action-primary-hover: #27272a;
+  --ok-bg: #ecfdf5;
+  --ok-ink: #047857;
+  --ok-border: #a7f3d0;
+  --warn-bg: #fffbeb;
+  --warn-ink: #92400e;
+  --warn-border: #fde68a;
+  --font-sans: "Segoe UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,12 +35,12 @@
 }
 
 body {
-  width: 300px;
-  font-family: "Microsoft YaHei", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  width: 304px;
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .popup-container {
@@ -33,22 +63,38 @@ body {
   flex-shrink: 0;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .title-group h1 {
   font-size: 15px;
   font-weight: 700;
-  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.ver-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
 }
 
 .subtitle {
-  display: inline-block;
+  display: block;
   font-size: 11px;
-  color: #64748b;
+  color: var(--ink-muted);
 }
 
 .status-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -63,40 +109,41 @@ body {
 }
 
 .status-label {
-  color: #64748b;
+  color: var(--ink-muted);
   font-size: 12px;
   flex-shrink: 0;
 }
 
+.status-value {
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+
 .badge {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 999px;
-  max-width: 170px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  max-width: 175px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .badge-ok {
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: var(--ok-bg);
+  color: var(--ok-ink);
+  border-color: var(--ok-border);
 }
 
 .badge-warn {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-.tab-title {
-  font-size: 12px;
-  color: #334155;
-  font-weight: 500;
-  max-width: 170px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background-color: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: var(--warn-border);
 }
 
 .actions {
@@ -105,44 +152,52 @@ body {
   gap: 8px;
 }
 
+.secondary-row {
+  display: flex;
+  gap: 8px;
+}
+
 .btn {
   width: 100%;
-  height: 38px;
-  border-radius: 8px;
+  height: 36px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  gap: 6px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .btn-primary {
-  background-color: #2563eb;
-  color: #ffffff;
+  background-color: var(--action-primary);
+  color: var(--ink-inverse);
 }
 
 .btn-primary:hover {
-  background-color: #1d4ed8;
+  background-color: var(--action-primary-hover);
 }
 
 .btn-secondary {
-  background-color: #ffffff;
-  color: #1e293b;
-  border-color: #cbd5e1;
+  flex: 1;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+  font-size: 12px;
 }
 
 .btn-secondary:hover {
-  background-color: #f1f5f9;
+  background-color: var(--bg-subtle);
 }
 
 .popup-footer {
   text-align: center;
-  font-size: 11px;
-  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
   padding-top: 2px;
 }

@@ -1,21 +1,22 @@
+/**
+ * TabAgent-Lite Popup Launcher (v1.3.0)
+ * Opens/focuses the AI Workbench or jumps directly to Settings / Skills drawers.
+ * Dependencies: protocol.js, i18n.js, storage.js
+ */
 (function () {
   'use strict';
 
+  const { MSG } = self.TabAgent.Protocol;
   const I18n = self.TabAgentI18n;
-  const CONFIG_KEY = 'tabagent_config';
-  const TARGET_TAB_KEY = 'tabagent_target_tab_id';
+  const Storage = self.TabAgent.Storage;
 
   const configStatusEl = document.getElementById('config-status');
-  const currentTabTitleEl = document.getElementById('current-tab-title');
+  const skillsStatusEl = document.getElementById('skills-status');
   const btnOpenChat = document.getElementById('btn-open-chat');
+  const btnOpenSkills = document.getElementById('btn-open-skills');
   const btnOpenSettings = document.getElementById('btn-open-settings');
 
-  let activeWebTabId = null;
   let currentLang = I18n.detectBrowserLanguage();
-
-  function isControllableUrl(url) {
-    return typeof url === 'string' && /^(https?|file):/i.test(url);
-  }
 
   function applyPopupLanguage(lang) {
     currentLang = lang === 'zh' ? 'zh' : 'en';
@@ -29,15 +30,14 @@
   async function init() {
     applyPopupLanguage(currentLang);
     try {
-      const [langInfo, configResult, tabs] = await Promise.all([
-        I18n.loadLanguagePreference(),
-        chrome.storage.local.get([CONFIG_KEY]),
-        chrome.tabs.query({ active: true, currentWindow: true }),
+      const [langPref, cfg, skills] = await Promise.all([
+        Storage.getLanguagePref(),
+        Storage.getConfig(),
+        Storage.getSkills(),
       ]);
 
-      applyPopupLanguage(langInfo.lang);
+      applyPopupLanguage(I18n.resolveLanguage(langPref));
 
-      const cfg = configResult[CONFIG_KEY] || {};
       if (cfg.apiUrl && cfg.model) {
         configStatusEl.textContent = cfg.model;
         configStatusEl.className = 'badge badge-ok';
@@ -46,57 +46,46 @@
         configStatusEl.className = 'badge badge-warn';
       }
 
-      const activeTab = tabs && tabs[0];
-      if (activeTab && isControllableUrl(activeTab.url)) {
-        activeWebTabId = activeTab.id;
-        currentTabTitleEl.textContent = activeTab.title || activeTab.url;
-        currentTabTitleEl.title = activeTab.url;
-      } else {
-        currentTabTitleEl.textContent = activeTab
-          ? I18n.t(currentLang, 'popup_restricted_tab')
-          : I18n.t(currentLang, 'popup_no_tab');
-        currentTabTitleEl.title = activeTab ? (activeTab.url || '') : '';
-      }
+      const enabledCount = skills.filter((s) => s.enabled).length;
+      skillsStatusEl.textContent = I18n.t(currentLang, 'popup_skills_count', { n: enabledCount });
     } catch (err) {
-      currentTabTitleEl.textContent = I18n.t(currentLang, 'popup_read_failed');
+      configStatusEl.textContent = I18n.t(currentLang, 'popup_read_failed');
+      configStatusEl.className = 'badge badge-warn';
       console.error('[TabAgent-Lite popup]', err);
     }
   }
 
-  async function openWorkbench(focusSettings) {
-    if (activeWebTabId != null) {
-      await chrome.storage.local.set({ [TARGET_TAB_KEY]: activeWebTabId });
-      await chrome.runtime.sendMessage({ type: 'SET_TARGET_TAB', tabId: activeWebTabId }).catch(() => {});
-    }
-
+  async function openWorkbench(view) {
     const baseChatUrl = chrome.runtime.getURL('chat.html');
-    const targetUrl = focusSettings ? `${baseChatUrl}?view=settings` : baseChatUrl;
+    const targetUrl = view ? `${baseChatUrl}?view=${encodeURIComponent(view)}` : baseChatUrl;
 
-    const allTabs = await chrome.tabs.query({});
-    const existing = allTabs.find((t) => typeof t.url === 'string' && t.url.startsWith(baseChatUrl));
+    try {
+      const allTabs = await chrome.tabs.query({});
+      const existing = allTabs.find((t) => typeof t.url === 'string' && t.url.startsWith(baseChatUrl));
 
-    if (existing) {
-      await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
-      await chrome.tabs.update(existing.id, { active: true });
-      await chrome.runtime.sendMessage({
-        type: 'WORKBENCH_ACTIVATE',
-        focusSettings: Boolean(focusSettings),
-        targetTabId: activeWebTabId,
-      }).catch(() => {});
-    } else {
-      await chrome.tabs.create({ url: targetUrl, active: true });
+      if (existing) {
+        await chrome.windows.update(existing.windowId, { focused: true }).catch((err) => {
+          console.warn('[TabAgent-Lite popup] Window focus skipped:', err.message);
+        });
+        await chrome.tabs.update(existing.id, { active: true });
+        if (view) {
+          await chrome.runtime.sendMessage({ type: MSG.WORKBENCH_ACTIVATE, view }).catch((err) => {
+            console.warn('[TabAgent-Lite popup] Workbench activation notice skipped:', err.message);
+          });
+        }
+      } else {
+        await chrome.tabs.create({ url: targetUrl, active: true });
+      }
+    } catch (err) {
+      console.error('[TabAgent-Lite popup] Failed to open workbench:', err);
     }
 
     window.close();
   }
 
-  btnOpenChat.addEventListener('click', () => {
-    void openWorkbench(false);
-  });
-
-  btnOpenSettings.addEventListener('click', () => {
-    void openWorkbench(true);
-  });
+  btnOpenChat.addEventListener('click', () => { void openWorkbench(null); });
+  btnOpenSkills.addEventListener('click', () => { void openWorkbench('skills'); });
+  btnOpenSettings.addEventListener('click', () => { void openWorkbench('settings'); });
 
   void init();
 })();

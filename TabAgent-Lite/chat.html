@@ -8,134 +8,261 @@
 </head>
 <body>
   <div id="app" class="app-layout">
-    <!-- Left Settings & Controls Sidebar -->
+    <!-- Left Minimal Codex Sidebar -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
         <div class="brand">
           <img src="icons/icon48.png" alt="TabAgent-Lite" class="brand-logo">
-          <div>
-            <div class="brand-name">TabAgent-Lite</div>
-            <div class="brand-tag">Win7 Chrome 109 · MV3</div>
+          <div class="brand-copy">
+            <span class="brand-name">TabAgent-Lite</span>
+            <span class="brand-ver">v1.3.0</span>
           </div>
         </div>
+        <button id="btn-collapse-sidebar" type="button" class="icon-btn" data-i18n-title="btn_toggle_sidebar_title" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
       </div>
 
-      <div class="sidebar-scroll">
-        <!-- Settings Section -->
-        <section id="settings-section" class="panel-card">
-          <div class="panel-title" data-i18n="sidebar_settings_title">Settings</div>
-
-          <div class="field">
-            <label for="language-select" data-i18n="field_language">Language</label>
-            <select id="language-select">
-              <option value="auto" data-i18n="lang_opt_auto">Auto (Follow Browser)</option>
-              <option value="en" data-i18n="lang_opt_en">English</option>
-              <option value="zh" data-i18n="lang_opt_zh">中文 (Chinese)</option>
-            </select>
-            <span id="language-hint" class="field-hint" data-i18n="lang_hint">Defaults to Chinese for zh/zh-TW browsers and English for others.</span>
-          </div>
-
-          <div class="field">
-            <label for="preset-select" data-i18n="field_preset">Quick Preset</label>
-            <select id="preset-select">
-              <option value="" data-i18n="preset_placeholder">-- Select preset or custom --</option>
-              <option value="deepseek" data-i18n="preset_deepseek">DeepSeek (deepseek-chat)</option>
-              <option value="openai" data-i18n="preset_openai">OpenAI (gpt-4o-mini)</option>
-              <option value="ollama" data-i18n="preset_ollama">Ollama Local (http://localhost:11434)</option>
-              <option value="qwen" data-i18n="preset_qwen">Qwen DashScope (qwen-plus)</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="api-url" data-i18n="field_api_url">API URL</label>
-            <input id="api-url" type="url" spellcheck="false" data-i18n-placeholder="api_url_placeholder" placeholder="https://api.openai.com/v1/chat/completions">
-            <span class="field-hint" data-i18n="api_url_hint">Supports Base URL or full /chat/completions endpoint</span>
-          </div>
-
-          <div class="field">
-            <label for="api-key" data-i18n="field_api_key">API Key</label>
-            <div class="input-with-btn">
-              <input id="api-key" type="password" spellcheck="false" autocomplete="off" data-i18n-placeholder="api_key_placeholder" placeholder="sk-... (optional for local Ollama)">
-              <button id="btn-toggle-key" type="button" class="btn-icon-inline" data-i18n-title="btn_toggle_key_title" title="Show/Hide API Key">Show</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="model-name" data-i18n="field_model">Model Name</label>
-            <input id="model-name" type="text" spellcheck="false" data-i18n-placeholder="model_placeholder" placeholder="gpt-4o-mini">
-          </div>
-
-          <div class="field">
-            <label for="max-steps" data-i18n="field_max_steps">Max Steps per Turn</label>
-            <input id="max-steps" type="number" min="0" value="50" data-i18n-placeholder="max_steps_placeholder" placeholder="Default 50 (>50 or 0 = unlimited)">
-            <span id="max-steps-hint" class="field-hint">Active: up to 50 steps</span>
-          </div>
-
-          <button id="btn-save-config" type="button" class="btn-save" data-i18n="btn_save_config">Save Settings</button>
-          <div id="config-feedback" class="feedback" hidden></div>
-        </section>
-
-        <!-- Target Tab Binding Section -->
-        <section class="panel-card">
-          <div class="panel-title-row">
-            <span class="panel-title" data-i18n="sidebar_target_title">Target Webpage Tab</span>
-            <button id="btn-refresh-tabs" type="button" class="btn-mini" data-i18n="btn_refresh">Refresh</button>
-          </div>
-
-          <div class="field">
-            <select id="target-tab-select">
-              <option value="" data-i18n="target_auto_option">Auto-select most recent webpage</option>
-            </select>
-            <span class="field-hint" data-i18n="target_tab_hint">AI tools (read, click, input, navigate) operate on this tab</span>
-          </div>
-
-          <button id="btn-focus-target" type="button" class="btn-ghost-full" data-i18n="btn_focus_target">Switch to Target Tab</button>
-        </section>
+      <div class="sidebar-action">
+        <button id="btn-new-chat" type="button" class="btn-new-chat">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span data-i18n="btn_new_chat">New Chat</span>
+        </button>
       </div>
+
+      <div class="sidebar-section-label" data-i18n="sidebar_history_title">Conversations</div>
+      <div id="conv-list" class="conv-list" role="navigation"></div>
 
       <div class="sidebar-footer">
-        <button id="btn-clear-chat" type="button" class="btn-danger-ghost" data-i18n="btn_clear_chat">Clear Chat History</button>
+        <button id="btn-open-skills" type="button" class="sidebar-nav-btn">
+          <span class="sidebar-nav-left">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span data-i18n="sidebar_skills_btn">Skills</span>
+          </span>
+          <span id="sidebar-skills-count" class="nav-count" hidden>0</span>
+        </button>
+
+        <button id="btn-open-settings" type="button" class="sidebar-nav-btn">
+          <span class="sidebar-nav-left">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span data-i18n="sidebar_settings_btn">Model Settings</span>
+          </span>
+          <span id="sidebar-settings-dot" class="nav-dot dot-warn" aria-hidden="true"></span>
+        </button>
       </div>
     </aside>
 
-    <!-- Right Main Chat Area -->
+    <!-- Right Main Workspace -->
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button id="btn-toggle-sidebar" type="button" class="btn-toggle-sidebar" data-i18n-title="btn_toggle_sidebar_title" title="Toggle Sidebar">☰</button>
-          <div class="target-pill">
-            <span class="pill-label" data-i18n="topbar_target_label">Target:</span>
-            <span id="topbar-target-title" class="pill-value">Unbound</span>
-          </div>
+          <button id="btn-toggle-sidebar" type="button" class="icon-btn btn-expand-sidebar" data-i18n-title="btn_toggle_sidebar_title" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <span id="topbar-conv-title" class="topbar-title">New Conversation</span>
+          <span id="topbar-mode-pill" class="topbar-mode-pill mode-control">Control Mode</span>
         </div>
+
         <div class="topbar-right">
+          <button id="topbar-model-btn" type="button" class="model-pill unset">Configure model</button>
           <span id="run-status" class="status-pill status-idle">Ready</span>
         </div>
       </header>
 
-      <div id="chat-messages" class="chat-messages" role="log">
-        <!-- Welcome screen or message list rendered by chat.js -->
-      </div>
+      <div id="chat-messages" class="chat-messages" role="log"></div>
 
+      <!-- Bottom Centered Floating Composer -->
       <div class="composer-wrap">
-        <form id="chat-form" class="composer-box">
-          <textarea
-            id="chat-input"
-            rows="1"
-            data-i18n-placeholder="composer_placeholder"
-            placeholder="Enter an instruction..."
-          ></textarea>
-          <div class="composer-actions">
-            <span class="composer-tip" data-i18n="composer_tip">Enter to send · Shift+Enter for new line</span>
-            <button id="btn-stop" type="button" class="btn-stop" hidden data-i18n="btn_stop">Stop</button>
-            <button id="btn-send" type="submit" class="btn-send" data-i18n="btn_send">Send</button>
+        <div class="composer-container">
+          <div id="at-skill-popup" class="at-popup" hidden>
+            <div class="at-popup-head" data-i18n="at_popup_header">Enabled Skills</div>
+            <div id="at-skill-list" class="at-popup-list"></div>
           </div>
-        </form>
+
+          <form id="chat-form" class="composer-box">
+            <div id="composer-mounted-skills" class="mounted-strip" hidden></div>
+
+            <textarea
+              id="chat-input"
+              rows="1"
+              data-i18n-placeholder="composer_placeholder_control"
+              placeholder="Tell AI what to do on any tab (type @ to invoke a skill)..."
+            ></textarea>
+
+            <div class="composer-toolbar">
+              <div class="composer-tools-left">
+                <div class="mode-switch" role="group" aria-label="Execution Mode">
+                  <button id="btn-mode-chat" type="button" class="mode-btn" data-i18n="mode_chat">Chat</button>
+                  <button id="btn-mode-control" type="button" class="mode-btn active" data-i18n="mode_control">Control</button>
+                </div>
+                <button id="btn-insert-at" type="button" class="btn-at-trigger" data-i18n-title="btn_at_skill_title" title="Insert @ to invoke a custom skill">@</button>
+              </div>
+
+              <div class="composer-tools-right">
+                <span class="composer-tip" data-i18n="composer_tip">Enter send · Shift+Enter newline · @ skills</span>
+                <button id="btn-stop" type="button" class="btn-stop" hidden data-i18n="btn_stop">Stop</button>
+                <button id="btn-send" type="submit" class="btn-send" data-i18n="btn_send">Send</button>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
     </main>
   </div>
 
+  <!-- Collapsible Slide-Over Drawers (Default Collapsed) -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <!-- Model Settings Drawer -->
+  <section id="settings-drawer" class="drawer-panel" role="dialog" aria-modal="true" hidden>
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <h2 data-i18n="settings_drawer_title">Model Settings</h2>
+        <span class="version-pill">v1.3.0</span>
+      </div>
+      <button id="btn-close-settings" type="button" class="icon-btn" data-i18n-title="btn_close" title="Close" aria-label="Close">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="field">
+        <label for="language-select" data-i18n="field_language">Language</label>
+        <select id="language-select">
+          <option value="auto" data-i18n="lang_opt_auto">Auto (Follow Browser)</option>
+          <option value="en" data-i18n="lang_opt_en">English</option>
+          <option value="zh" data-i18n="lang_opt_zh">中文 (Chinese)</option>
+        </select>
+        <span class="field-hint" data-i18n="lang_hint">Follows browser UI language when set to Auto.</span>
+      </div>
+
+      <div class="field">
+        <label for="preset-select" data-i18n="field_preset">Provider Preset</label>
+        <select id="preset-select">
+          <option value="" data-i18n="preset_placeholder">-- Select preset or custom --</option>
+          <option value="deepseek" data-i18n="preset_deepseek">DeepSeek (deepseek-chat)</option>
+          <option value="openai" data-i18n="preset_openai">OpenAI (gpt-4o-mini)</option>
+          <option value="ollama" data-i18n="preset_ollama">Ollama Local (http://localhost:11434)</option>
+          <option value="qwen" data-i18n="preset_qwen">Qwen DashScope (qwen-plus)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="api-url" data-i18n="field_api_url">API URL</label>
+        <input id="api-url" type="url" spellcheck="false" data-i18n-placeholder="api_url_placeholder" placeholder="https://api.openai.com/v1/chat/completions">
+        <span class="field-hint" data-i18n="api_url_hint">Accepts Base URL or full /chat/completions endpoint.</span>
+      </div>
+
+      <div class="field">
+        <label for="api-key" data-i18n="field_api_key">API Key</label>
+        <div class="input-row">
+          <input id="api-key" type="password" spellcheck="false" autocomplete="off" data-i18n-placeholder="api_key_placeholder" placeholder="sk-... (optional for local Ollama)">
+          <button id="btn-toggle-key" type="button" class="btn-outline" data-i18n-title="btn_toggle_key_title" title="Show/Hide API Key">Show</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="model-name" data-i18n="field_model">Model</label>
+        <div class="input-row">
+          <select id="model-select" disabled>
+            <option value="" data-i18n="model_select_placeholder">-- Pick fetched model --</option>
+          </select>
+          <button id="btn-fetch-models" type="button" class="btn-outline" data-i18n="btn_fetch_models">Fetch Models</button>
+        </div>
+        <input id="model-name" type="text" spellcheck="false" data-i18n-placeholder="model_placeholder" placeholder="Enter or pick a model (e.g. gpt-4o-mini)">
+        <div id="models-feedback" class="inline-hint" hidden></div>
+      </div>
+
+      <div class="field">
+        <label for="max-steps" data-i18n="field_max_steps">Max Steps per Turn (Control Mode)</label>
+        <input id="max-steps" type="number" min="0" value="50" data-i18n-placeholder="max_steps_placeholder" placeholder="Default 50 (>50 or 0 = unlimited)">
+        <span id="max-steps-hint" class="field-hint">Active: up to 50 steps</span>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <div id="config-feedback" class="feedback" hidden></div>
+      <button id="btn-save-config" type="button" class="btn-primary-full" data-i18n="btn_save_config">Save Settings</button>
+    </div>
+  </section>
+
+  <!-- Custom Skills Drawer -->
+  <section id="skills-drawer" class="drawer-panel drawer-wide" role="dialog" aria-modal="true" hidden>
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <h2 data-i18n="skills_drawer_title">Custom Skills</h2>
+      </div>
+      <button id="btn-close-skills" type="button" class="icon-btn" data-i18n-title="btn_close" title="Close" aria-label="Close">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <p class="drawer-intro" data-i18n="skills_drawer_hint">
+        Use @skill-name in the composer to mount rules directly, or let Control Mode read enabled skills on demand via read_skill.
+      </p>
+
+      <div class="skills-toolbar">
+        <button id="btn-skill-new" type="button" class="btn-primary-sm" data-i18n="btn_add_skill">New Skill</button>
+        <button id="btn-skill-import" type="button" class="btn-outline-sm" data-i18n="btn_import_skills">Import JSON</button>
+        <button id="btn-skill-export" type="button" class="btn-outline-sm" data-i18n="btn_export_skills">Export JSON</button>
+        <input id="skill-import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+
+      <div id="skills-feedback" class="feedback" hidden></div>
+
+      <div id="skill-form-card" class="skill-form-card" hidden>
+        <div id="skill-form-title" class="skill-form-title" data-i18n="skill_form_new">Create Skill</div>
+        <div class="field">
+          <label for="skill-input-name" data-i18n="field_skill_name">Skill Name (@trigger)</label>
+          <input id="skill-input-name" type="text" spellcheck="false" data-i18n-placeholder="skill_name_placeholder" placeholder="e.g. github-review (no spaces)">
+        </div>
+        <div class="field">
+          <label for="skill-input-desc" data-i18n="field_skill_desc">Short Description</label>
+          <input id="skill-input-desc" type="text" data-i18n-placeholder="skill_desc_placeholder" placeholder="Shown in @ autocomplete & system skill directory">
+        </div>
+        <div class="field">
+          <label for="skill-input-content" data-i18n="field_skill_content">Skill Rules / Instructions</label>
+          <textarea id="skill-input-content" rows="6" data-i18n-placeholder="skill_content_placeholder" placeholder="Write rules the AI must follow..."></textarea>
+        </div>
+        <div class="skill-form-footer">
+          <label class="switch-label">
+            <input id="skill-input-enabled" type="checkbox" checked>
+            <span data-i18n="field_skill_enabled">Enabled</span>
+          </label>
+          <div class="skill-form-btns">
+            <button id="btn-skill-cancel" type="button" class="btn-outline-sm" data-i18n="btn_cancel">Cancel</button>
+            <button id="btn-skill-save" type="button" class="btn-primary-sm" data-i18n="btn_save_skill">Save Skill</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="skills-list" class="skills-list"></div>
+    </div>
+  </section>
+
+  <!-- Acyclic Module Dependency Order -->
+  <script src="protocol.js"></script>
   <script src="i18n.js"></script>
+  <script src="storage.js"></script>
+  <script src="skills.js"></script>
+  <script src="conversations.js"></script>
+  <script src="ui/markdown.js"></script>
+  <script src="ui/sidebar.js"></script>
+  <script src="ui/messages.js"></script>
+  <script src="ui/composer.js"></script>
+  <script src="ui/settings.js"></script>
+  <script src="ui/skills-drawer.js"></script>
   <script src="chat.js"></script>
 </body>
 </html>
